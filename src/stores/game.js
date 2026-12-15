@@ -109,12 +109,16 @@ export const useGameStore = defineStore('game', () => {
     }
     return { total, parts }
   }
-  function esmeBonus () {
-    const b = ESME_BONUS + Math.floor(s.value.bond / 30)
-    return { total: b, parts: [{ key: 'esme', value: ESME_BONUS }, { key: 'bond', value: Math.floor(s.value.bond / 30) }] }
+  function esmeBonus (extraFlags) {
+    let total = ESME_BONUS + Math.floor(s.value.bond / 30)
+    const parts = [{ key: 'esme', value: ESME_BONUS }, { key: 'bond', value: Math.floor(s.value.bond / 30) }]
+    for (const [f, v] of Object.entries(extraFlags || {})) {
+      if (s.value.flags[f]) { total += v; parts.push({ key: 'flag', id: f, value: v }) }
+    }
+    return { total, parts }
   }
   function diceBonus (dice) {
-    return dice.who === 'e' ? esmeBonus() : bonusFor(dice.skill, dice.flagBonus)
+    return dice.who === 'e' ? esmeBonus(dice.flagBonus) : bonusFor(dice.skill, dice.flagBonus)
   }
 
   function checkReq (req) {
@@ -238,6 +242,7 @@ export const useGameStore = defineStore('game', () => {
     s.value.rolls.total++
     if (result.ok) s.value.rolls.ok++
     applyFx(choice.fx)
+    applyFx(result.ok ? choice.dice.okFx : choice.dice.koFx)
     // trying hard always teaches something
     if (choice.dice.skill) addXp(choice.dice.skill, result.ok ? 3 : 2)
     enter(result.ok ? choice.dice.ok : choice.dice.ko)

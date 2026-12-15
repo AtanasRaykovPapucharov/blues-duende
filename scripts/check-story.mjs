@@ -15,6 +15,8 @@ for (const [id, n] of Object.entries(NODES)) {
   for (const ch of n.choices || []) {
     for (const to of [ch.to, ch.dice?.ok, ch.dice?.ko].filter(Boolean)) if (!NODES[to]) err(`${id}.${ch.id} → missing node ${to}`)
     if (!ch.to && !ch.dice) err(`${id}.${ch.id} has no target`)
+    // a roll must matter: different node or different consequences
+    if (ch.dice && ch.dice.ok === ch.dice.ko && !ch.dice.okFx && !ch.dice.koFx) err(`${id}.${ch.id}: dice outcome changes nothing`)
   }
   if (n.hub) { for (const o of n.hub.options) if (!NODES[o.to]) err(`hub → ${o.to}`); if (!NODES[n.hub.exit]) err('hub exit') }
   if (n.perform) for (const r of n.perform.routes) if (!NODES[r.to]) err(`perform → ${r.to}`)

@@ -177,7 +177,7 @@ export const CHAPTERS = [1, 2, 3, 4, 5, 6, 7]
           { xp:{skill:n}, bond:n, money:n, item:'id', lose:'id', flag:'id'|[ids], lesson:'id', unlock:'id' }
   choices: [{ id, to, fx, req, dice }]
           req:  { skill:{compas:1}, bond:n, flag:'id', noflag:'id', item:'id', money:n, lesson:'id' (test passed) }
-          dice: { skill:'compas' | who:'e', target:n, ok:'node', ko:'node', flagBonus:{flag:n} }
+          dice: { skill:'compas' | who:'e', target:n, ok:'node', ko:'node', flagBonus:{flag:n}, okFx, koFx }
   hub:   { options:[{ loc, to }], min:n, exit:'node' }
   perform: concert rounds (see stores/game.js → perform)
   ending:'id'
@@ -410,13 +410,13 @@ export const NODES = {
     fx: { lose: 'guitar' },
     choices: [
       { id: 'a', to: 'market', fx: { bond: 4 } },
-      { id: 'b', dice: { skill: 'spanish', target: 9, ok: 'market', ko: 'market' }, fx: { flag: 'searched_alone', xp: { spanish: 3 } } }
+      { id: 'b', dice: { skill: 'spanish', target: 9, ok: 'market', ko: 'market', okFx: { flag: 'found_trail' } }, fx: { flag: 'searched_alone', xp: { spanish: 3 } } }
     ]
   },
   market: {
     pov: 'e', ch: 6, loc: 'jueves', art: 'rescue',
     choices: [
-      { id: 'a', dice: { who: 'e', target: 9, ok: 'guitar_back', ko: 'guitar_lost' } },
+      { id: 'a', dice: { who: 'e', target: 9, ok: 'guitar_back', ko: 'guitar_lost', flagBonus: { found_trail: 3 } } },
       { id: 'b', to: 'guitar_back', req: { money: 100 }, fx: { money: -100 } },
       { id: 'c', to: 'guitar_back', req: { flag: 'zurdo_shamed' }, fx: { bond: 3 } }
     ]

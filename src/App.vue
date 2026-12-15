@@ -21,6 +21,11 @@ watch(() => meta.dark, (d) => {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#1a1722' : '#fbf4ea')
 }, { immediate: true })
 
+// the browser tab speaks the reader's language
+watch(() => meta.locale, () => {
+  document.title = `${content.value.title} – ${content.value.subtitle}`
+}, { immediate: true })
+
 // game events become small toasts, written like notes in the margin
 watch(() => game.events.length, (n) => {
   if (!n) return

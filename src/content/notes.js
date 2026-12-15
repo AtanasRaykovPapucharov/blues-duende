@@ -3,6 +3,7 @@
 //  echo:   shown only right after the choice that set the flag (map results)
 export default {
   bg: {
+    market: { ifFlag: { found_trail: 'Джони дойде на пазара преди мен, с испанския си на баба Лупе и с очите на човек, който не е спал. Научил е от едно момче при моста, че китарата е у Ел Сурдо, на сергията до тенекиджията. Не знам дали да го целуна, или да го набия, че е ходил сам.' } },
     meet: { ifFlag: { esme_ankle: 'Тя накуцва, опира се на рамото му и ругае на всяка крачка, с изобретателност, която Джони не е срещал дори при баба Лупе. Но не пуска ръката му чак до моста.' } },
     kitchen: { ifFlag: { heard_parents: 'Дядо му е разказал за татко и за мама. Виждам го по начина, по който ме гледа: без жал, но внимателно, като човек, който носи чаша, пълна до ръба, и се страхува да не разлее и капка.' } },
     proposal: { ifFlag: { embarazada: 'На обяд той искаше да ми каже, че се срамува от испанския си, и каза: *„Estoy embarazada.“* Бременна съм. Смях се, докато не ми потекоха сълзи, а дядо се задави с нахута. От този ден го наричам *la embarazada*, а той се изчервява до ушите и не спори.' } },
@@ -26,6 +27,7 @@ export default {
     }
   },
   en: {
+    market: { ifFlag: { found_trail: 'Johnny got to the market before me, with his Grandma Lupe Spanish and the eyes of a man who hasn’t slept. A boy by the bridge told him the guitar is with El Zurdo, at the stall next to the tinsmith. I don’t know whether to kiss him or hit him for going alone.' } },
     meet: { ifFlag: { esme_ankle: 'She limps, leans on his shoulder and curses at every step with an inventiveness Johnny has never met, not even in Grandma Lupe. But she doesn’t let go of his hand all the way to the bridge.' } },
     kitchen: { ifFlag: { heard_parents: 'Grandpa has told him about Papá and Mamá. I can tell by the way he looks at me: without pity, but carefully, like a man carrying a glass full to the brim and afraid to spill a drop.' } },
     proposal: { ifFlag: { embarazada: 'At lunch he wanted to tell me he was embarrassed about his Spanish, and he said: *“Estoy embarazada.”* I’m pregnant. I laughed until I cried, and Grandpa choked on his chickpeas. Since that day I call him *la embarazada*, and he blushes to his ears and doesn’t argue.' } },
@@ -49,6 +51,7 @@ export default {
     }
   },
   es: {
+    market: { ifFlag: { found_trail: 'Johnny llegó al mercadillo antes que yo, con su español de abuela Lupe y los ojos de quien no ha dormido. Un chaval del puente le dijo que la guitarra la tiene El Zurdo, en el puesto junto al hojalatero. No sé si besarlo o darle un guantazo por ir solo.' } },
     meet: { ifFlag: { esme_ankle: 'Cojea, se apoya en su hombro y maldice a cada paso con una inventiva que Johnny no ha conocido ni en la abuela Lupe. Pero no le suelta la mano hasta el puente.' } },
     kitchen: { ifFlag: { heard_parents: 'El abuelo le ha contado lo de papá y mamá. Lo noto en cómo me mira: sin lástima, pero con cuidado, como quien lleva un vaso lleno hasta el borde y teme derramar una gota.' } },
     proposal: { ifFlag: { embarazada: 'A mediodía quiso decirme que le daba vergüenza su español y dijo: *«Estoy embarazada»*. Me reí hasta llorar, y el abuelo se atragantó con los garbanzos. Desde ese día lo llamo *la embarazada*, y él se pone rojo hasta las orejas y no discute.' } },
