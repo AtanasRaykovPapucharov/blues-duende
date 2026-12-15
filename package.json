@@ -1,0 +1,37 @@
+{
+  "name": "blues-duende",
+  "version": "1.0.0",
+  "description": "Блус и дуенде – книга-игра за Джони и Есмералда, с уроци по фламенко китара",
+  "productName": "Blues & Duende",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "quasar dev",
+    "build": "quasar build",
+    "test": "node scripts/check-story.mjs",
+    "postinstall": "quasar prepare"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "^5.2.0",
+    "@fontsource/caveat": "^5.2.0",
+    "@fontsource/cormorant-garamond": "^5.2.0",
+    "@fontsource/marck-script": "^5.2.0",
+    "@quasar/extras": "^1.17.0",
+    "pinia": "^3.0.3",
+    "quasar": "^2.18.0",
+    "three": "^0.180.0",
+    "vue": "^3.5.22",
+    "vue-i18n": "^11.1.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@quasar/app-vite": "^2.3.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "sass-embedded": "^1.83.0"
+  },
+  "engines": {
+    "node": "^28 || ^26 || ^24 || ^22 || ^20 || ^18",
+    "npm": ">= 6.13.4"
+  }
+}

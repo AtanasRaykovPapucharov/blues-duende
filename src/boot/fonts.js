@@ -1,0 +1,10 @@
+import '@fontsource/cormorant-garamond/500.css'
+import '@fontsource/cormorant-garamond/600.css'
+import '@fontsource/cormorant-garamond/700.css'
+import '@fontsource/alegreya/400.css'
+import '@fontsource/alegreya/400-italic.css'
+import '@fontsource/alegreya/700.css'
+import '@fontsource/caveat/500.css'
+import '@fontsource/caveat/700.css'
+import '@fontsource/marck-script/400.css'
+export default () => {}

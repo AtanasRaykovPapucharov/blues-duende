@@ -1,0 +1,18 @@
+const routes = [
+  {
+    path: '/',
+    component: () => import('layouts/MainLayout.vue'),
+    children: [
+      { path: '', name: 'home', component: () => import('pages/CoverPage.vue') },
+      { path: 'story', name: 'story', component: () => import('pages/StoryPage.vue') },
+      { path: 'journal', name: 'journal', component: () => import('pages/JournalPage.vue') },
+      { path: 'map', name: 'map', component: () => import('pages/MapPage.vue') },
+      { path: 'lessons', name: 'lessons', component: () => import('pages/LessonsPage.vue') },
+      { path: 'lessons/:id', name: 'lesson', component: () => import('pages/LessonPage.vue') },
+      { path: 'compas', name: 'compas', component: () => import('pages/CompasPage.vue') },
+      { path: 'progress', name: 'progress', component: () => import('pages/ProgressPage.vue') }
+    ]
+  },
+  { path: '/:catchAll(.*)*', redirect: '/' }
+]
+export default routes
