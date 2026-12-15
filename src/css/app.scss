@@ -133,6 +133,8 @@ a { color: var(--sky-deep); }
 .app-header { background: color-mix(in srgb, var(--paper) 84%, transparent) !important; backdrop-filter: blur(12px); color: var(--ink) !important; border-bottom: 1px solid var(--line); }
 .brand { font-family: 'Marck Script', cursive; font-size: 1.7rem; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px; line-height: 1; white-space: nowrap; }
 @media (max-width: 420px) { .brand { font-size: 1.3rem; gap: 6px; } }
+/* с бутона към Game Book Hub в хедъра: на тесен телефон – само логото на книгата */
+@media (max-width: 440px) { .brand span { display: none; } }
 .app-footer { background: color-mix(in srgb, var(--paper) 92%, transparent) !important; backdrop-filter: blur(12px); color: var(--ink) !important; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .nav-link {
   display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; color: var(--ink-soft); text-decoration: none;
