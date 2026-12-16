@@ -48,33 +48,43 @@ export function golpe (time, dest = null) {
 /**
  * Schedules an exercise. Returns the absolute audio-clock times of the count-in end (t0)
  * and of every note, so the page can follow along and the listener can compare.
- * opts: { speed (0.5–1.2), countIn (bars), countInSound, compas (palmas pattern or null), compasOn, guitar }
+ * opts: { speed (0.5–1.2), compas (the palo's palmas pattern), compasOn (palmas under the phrase), countIn, guitar }
  * The palmas keep the palo's compás under the music, with the accents louder. Everything goes through
  * buses: the compás can be muted while it plays, and stop() silences even what was already scheduled.
  */
 export function schedule (ex, opts = {}) {
   const c = audio(); if (!c) return null
-  const { speed = 1, countIn = 1, countInSound = true, compas = null, compasOn = true, guitar = true } = opts
+  const { speed = 1, compas = null, compasOn = true, guitar = true } = opts
   const beatSec = 60 / (ex.bpm * speed)
   const perBar = ex.ts[0] * 4 / ex.ts[1]
+  // the palo's compás: one clap per pulse, accents where the palo puts them
+  // (an exercise may bring its own count, e.g. sevillanas counted in eighths 1–6 from the upbeat)
+  const pat = ex.palmas
+    ? { labels: Array.from({ length: ex.palmas.labels }, (_, i) => String(i + 1)), accents: ex.palmas.accents }
+    : compas || { labels: Array.from({ length: perBar }, (_, i) => String(i + 1)), accents: [0] }
+  const step = ex.palmas?.pulse || ex.pulse || 1
+  const from = ex.palmas?.start || 0
+  // before the first note, always one full compás of palmas, flowing straight into the music:
+  // a count of 12 (a count of 6 goes round twice; tangos and rumba keep their own 8)
+  const L = pat.labels.length
+  // countIn: 'compas' (palmas, the default), 'silent' (one bar counted on screen only) or 'none'
+  const countIn = opts.countIn || 'compas'
+  const countN = countIn === 'compas' ? (L < 12 && 12 % L === 0 ? 12 : L) : 0
+  const silentBar = countIn === 'silent' ? perBar : 0
   const start = c.currentTime + 0.25
-  const t0 = start + countIn * perBar * beatSec
+  const t0 = countIn === 'compas' ? start + (countN * step - from) * beatSec : start + silentBar * beatSec
   const out = c.createGain(); out.connect(c.destination)
   const palmas = c.createGain(); palmas.gain.value = compasOn ? 1 : 0; palmas.connect(out)
   const sources = []
-  // count-in: one bar of palmas, the first one strong
-  if (countInSound) for (let b = 0; b < countIn * perBar; b++) clap(start + b * beatSec, b % perBar === 0, b % perBar === 0 ? 0.75 : 0.55, out)
-  // the compás under the phrase: one clap per pulse, accents where the palo puts them
-  // (an exercise may bring its own count, e.g. sevillanas counted in eighths from the upbeat)
-  const pat = ex.palmas ? { labels: { length: ex.palmas.labels }, accents: ex.palmas.accents } : compas
-  if (pat) {
-    const step = ex.palmas?.pulse || ex.pulse || 1
-    const from = ex.palmas?.start || 0
-    const n = Math.floor((ex.length - from) / step + 1e-6)
-    for (let k = 0; k < n; k++) {
-      const acc = pat.accents.includes(k % pat.labels.length)
-      clap(t0 + (from + k * step) * beatSec, acc, acc ? 0.8 : 0.45, palmas)
-    }
+  for (let k = 0; k < countN; k++) {
+    const acc = pat.accents.includes(k % L)
+    clap(start + k * step * beatSec, acc, acc ? 0.85 : 0.5, out)
+  }
+  // and the compás under the phrase, which the switch can mute
+  const n = Math.floor((ex.length - from) / step + 1e-6)
+  for (let k = 0; k < n; k++) {
+    const acc = pat.accents.includes(k % L)
+    clap(t0 + (from + k * step) * beatSec, acc, acc ? 0.8 : 0.45, palmas)
   }
   const times = ex.notes.map(n => t0 + n.at * beatSec)
   if (guitar) ex.notes.forEach((n, i) => {
@@ -92,6 +102,9 @@ export function schedule (ex, opts = {}) {
   let stopped = false
   return {
     start, t0, end, beatSec, times,
+    count: countIn === 'compas'
+      ? { n: countN, step: step * beatSec, labels: pat.labels }
+      : { n: silentBar, step: beatSec, labels: Array.from({ length: Math.max(1, silentBar) }, (_, i) => String(i + 1)) },
     setCompas (on) { if (!stopped) palmas.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, 0.01) },
     stop () {
       if (stopped) return

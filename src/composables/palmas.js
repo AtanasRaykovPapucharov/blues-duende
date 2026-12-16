@@ -1,6 +1,7 @@
 // Synthesised palmas (hand claps), cajón-like ticks and a guitar-ish pluck with WebAudio. No audio files.
 let ctx = null
 let noise = null
+let held = false // paused by the player: nothing may wake the clock until it says so
 
 export function audio () {
   if (!ctx) {
@@ -12,9 +13,18 @@ export function audio () {
     const d = noise.getChannelData(0)
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
   }
-  if (ctx.state === 'suspended') ctx.resume()
+  if (ctx.state === 'suspended' && !held) ctx.resume()
   return ctx
 }
+
+/** pause / go on: freezes the audio clock, so everything scheduled on it waits in place */
+export async function pauseAudio () { held = true; if (ctx) await ctx.suspend() }
+export async function resumeAudio () { held = false; if (ctx) await ctx.resume() }
+
+// one player at a time (the exercise, the compás trainer…): starting one stops the other
+let owner = null
+export function claim (stop) { if (owner && owner !== stop) { const o = owner; owner = null; o() } owner = stop }
+export function release (stop) { if (owner === stop) owner = null }
 
 /** a hand clap; accent = palma clara (bright, loud), otherwise palma sorda (muffled) */
 export function clap (time, accent = false, vol = 1, dest = null) {

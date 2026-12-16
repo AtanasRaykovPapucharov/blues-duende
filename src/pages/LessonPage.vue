@@ -29,7 +29,6 @@
         <q-tabs v-model="tab" no-caps dense class="lesson-tabs q-mt-md" active-color="primary" indicator-color="primary" align="justify">
           <q-tab name="theory" icon="menu_book" :label="$t('lessons.tabs.theory')" />
           <q-tab name="practice" icon="music_note" :label="$t('lessons.tabs.practice')" />
-          <q-tab name="test" icon="sports_score" :label="$t('lessons.tabs.test')" />
         </q-tabs>
 
         <q-tab-panels v-model="tab" animated class="panels">
@@ -55,12 +54,9 @@
               <li v-for="(s, i) in L.steps" :key="i"><span class="n">{{ i + 1 }}</span><span v-html="rich(s)" /></li>
             </ol>
             <ExerciseBlock :key="lesson.id" :lesson-id="lesson.id" />
+            <!-- the compás: listen and practise, then the test that counts for the lesson -->
             <div class="serif text-h6 q-mt-lg">{{ $t('trainer.title') }}</div>
-            <p class="muted">{{ $t('lessons.practiceIntro') }}</p>
-            <CompasTrainer :style-id="lesson.compas" :test="false" />
-          </q-tab-panel>
-
-          <q-tab-panel name="test" class="bd-card">
+            <p class="muted q-mb-xs">{{ $t('lessons.practiceIntro') }}</p>
             <p>{{ $t('lessons.testIntro', { n: lesson.pass }) }}</p>
             <div class="row q-gutter-sm q-mb-sm">
               <q-chip v-if="state.best" icon="emoji_events" color="amber-2" text-color="brown-9">{{ $t('lessons.best', { n: state.best }) }}</q-chip>

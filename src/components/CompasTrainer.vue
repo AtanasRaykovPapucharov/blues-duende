@@ -44,8 +44,10 @@
 
     <div class="row justify-center q-gutter-sm q-mt-sm">
       <q-btn v-if="!running" rounded unelevated no-caps color="secondary" icon="play_arrow" :label="$t('trainer.play')" @click="startListen" />
-      <q-btn v-if="!running && allowTest" rounded unelevated no-caps color="primary" icon="sports_score" :label="$t('trainer.test')" @click="startTest" />
       <q-btn v-if="running" rounded outline no-caps color="dark" icon="stop" :label="$t('trainer.stop')" @click="stop()" />
+      <q-btn rounded outline no-caps color="secondary" :icon="paused ? 'play_arrow' : 'pause'" :label="paused ? $t('trainer.resume') : $t('trainer.pause')"
+        :disable="!running" class="pause-btn" @click="togglePause" />
+      <q-btn v-if="!running && allowTest" rounded unelevated no-caps color="primary" icon="sports_score" :label="$t('trainer.test')" @click="startTest" />
       <q-btn v-if="phase === 'test'" round unelevated color="accent" text-color="dark" icon="front_hand" size="lg" class="tap-btn" :aria-label="$t('trainer.tap')" @pointerdown.stop.prevent="tap" />
     </div>
     <div class="text-center text-caption muted q-mt-xs">{{ phase === 'test' ? $t('trainer.tapHint') : (allowTest ? $t('trainer.tapHint') : '') }}</div>
@@ -63,7 +65,7 @@ import { COMPAS } from 'src/content/structure'
 import MiniCompas from 'components/MiniCompas.vue'
 import { useContent } from 'src/content'
 import { useMetaStore } from 'stores/meta'
-import { audio, clap, tick } from 'src/composables/palmas'
+import { audio, clap, tick, pauseAudio, resumeAudio, claim, release } from 'src/composables/palmas'
 
 const props = defineProps({
   styleId: { type: String, default: '' },
@@ -96,6 +98,14 @@ const result = ref(null)
 const ripple = ref(false)
 const flash = ref({})
 const testCompas = ref(0)
+const paused = ref(false)
+
+// pausing freezes the audio clock: the palmas, the wheel and the test all wait at the same beat
+async function togglePause () {
+  if (!running.value) return
+  if (!paused.value) { await pauseAudio(); paused.value = true } else { await resumeAudio(); paused.value = false }
+}
+const stopOnClaim = () => stop(true)
 
 let timer = 0
 let raf = 0
@@ -157,6 +167,7 @@ function begin (mode) {
   const c = audio()
   if (!c) return
   stop(true)
+  claim(stopOnClaim)
   result.value = null
   running.value = true
   phase.value = mode === 'test' ? 'count' : 'listen'
@@ -199,7 +210,7 @@ function score (offset) {
 }
 
 function tap () {
-  if (phase.value !== 'test' && phase.value !== 'count') return
+  if (paused.value || (phase.value !== 'test' && phase.value !== 'count')) return
   const c = audio(); if (!c) return
   const now = c.currentTime
   if (meta.sound) clap(c.currentTime, true, 0.55)
@@ -229,6 +240,8 @@ function finish () {
 
 function stop (keepResult) {
   clearInterval(timer); cancelAnimationFrame(raf)
+  if (paused.value) { paused.value = false; resumeAudio() }
+  release(stopOnClaim)
   running.value = false
   if (!keepResult) result.value = null
   phase.value = 'idle'
