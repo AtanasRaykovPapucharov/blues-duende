@@ -30,10 +30,17 @@ watch(() => meta.locale, () => {
 watch(() => game.events.length, (n) => {
   if (!n) return
   const list = game.events.splice(0)
-  list.slice(0, 4).forEach((e, i) => setTimeout(() => toast(e), i * 240))
+  // the big moments get their own coloured note; small gains are gathered into one quiet line
+  const big = list.filter(e => BIG.includes(e.type)).slice(0, 2)
+  const small = list.filter(e => !BIG.includes(e.type)).map(text).filter(Boolean)
+  big.forEach((e, i) => setTimeout(() => show(text(e), ACCENT[e.type === 'journal' ? 'journal' + e.who : e.type], e.type === 'journal' ? 3200 : 2800), i * 260))
+  if (small.length) setTimeout(() => show(small.slice(0, 4).join('  ·  '), null, 2400), big.length * 260)
 })
 
-function toast (e) {
+const BIG = ['level', 'unlock', 'lesson', 'ending', 'journal']
+const ACCENT = { level: 'secondary', unlock: 'accent', lesson: 'primary', ending: 'accent', journalj: 'secondary', journale: 'primary' }
+
+function text (e) {
   const c = content.value
   const map = {
     xp: () => t('toast.xp', { n: e.value, skill: t('skills.' + e.skill) }),
@@ -47,14 +54,20 @@ function toast (e) {
     ending: () => t('toast.ending', { title: c.endings[e.ending]?.title }),
     journal: () => t(e.who === 'j' ? 'toast.journalJ' : 'toast.journalE', { title: c.journal[e.id]?.title })
   }
-  const accent = { level: 'secondary', unlock: 'accent', lesson: 'primary', ending: 'accent', journal: e.who === 'j' ? 'secondary' : 'primary' }[e.type]
-  const message = map[e.type]?.()
+  return map[e.type]?.() || ''
+}
+
+function show (message, accent, timeout) {
   if (!message) return
+  const phone = $q.screen.lt.md
   $q.notify({
     message,
     color: accent || (meta.dark ? 'grey-10' : 'white'),
     textColor: accent ? 'white' : (meta.dark ? 'grey-2' : 'grey-9'),
-    classes: 'bd-toast', position: $q.screen.lt.md ? 'top' : 'top-right', timeout: e.type === 'journal' ? 3200 : 2200, group: false
+    classes: 'bd-toast' + (phone ? ' bd-toast-phone' : ''),
+    position: phone ? 'bottom' : 'top-right',
+    timeout,
+    group: false
   })
 }
 </script>

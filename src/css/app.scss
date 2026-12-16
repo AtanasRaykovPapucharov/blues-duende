@@ -132,9 +132,8 @@ a { color: var(--sky-deep); }
 // header & navigation
 .app-header { background: color-mix(in srgb, var(--paper) 84%, transparent) !important; backdrop-filter: blur(12px); color: var(--ink) !important; border-bottom: 1px solid var(--line); }
 .brand { font-family: 'Marck Script', cursive; font-size: 1.7rem; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px; line-height: 1; white-space: nowrap; }
-@media (max-width: 420px) { .brand { font-size: 1.3rem; gap: 6px; } }
-/* с бутона към Game Book Hub в хедъра: на тесен телефон – само логото на книгата */
-@media (max-width: 440px) { .brand span { display: none; } }
+@media (max-width: 440px) { .brand { font-size: 1.2rem; gap: 5px; .logo-mark, svg { width: 30px !important; height: 30px !important; } } }
+@media (max-width: 340px) { .brand span { display: none; } }
 .app-footer { background: color-mix(in srgb, var(--paper) 92%, transparent) !important; backdrop-filter: blur(12px); color: var(--ink) !important; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .nav-link {
   display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; color: var(--ink-soft); text-decoration: none;
@@ -242,3 +241,6 @@ a { color: var(--sky-deep); }
 // Quasar's own scroll areas (menus, select pop-ups)
 .q-scrollarea__thumb { width: 5px !important; border-radius: 99px; background: var(--rose-deep) !important; opacity: .28 !important; }
 .q-scrollarea__thumb:hover { opacity: .55 !important; }
+
+// on phones the notes rise from just above the bottom menu, small and out of the text's way
+.bd-toast-phone { margin-bottom: calc(68px + env(safe-area-inset-bottom)) !important; font-size: .86rem; min-height: 38px; padding: 4px 14px; max-width: calc(100vw - 24px); }

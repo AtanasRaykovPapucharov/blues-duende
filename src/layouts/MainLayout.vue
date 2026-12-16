@@ -3,8 +3,6 @@
     <div class="pastel-bg" aria-hidden="true" />
     <q-header class="app-header">
       <q-toolbar class="hdr">
-        <!-- обратно към Game Book Hub (на телефон – само логото) -->
-        <gbh-hub-link class="hub-link" style="--gbh-link-color: var(--rose-deep); --gbh-link-text: var(--ink); --gbh-link-bg: var(--card-solid); --gbh-link-border: var(--paper-2)"></gbh-hub-link>
         <router-link :to="{ name: 'home' }" class="brand" :aria-label="$t('nav.home')">
           <LogoMark :size="36" />
           <span>{{ $t('app.short') }}</span>
@@ -94,5 +92,11 @@ function confirmNew () {
   display: inline-flex; background: var(--line); border-radius: 999px; padding: 3px;
   button { border: 0; background: transparent; font: 700 .78rem 'Alegreya', serif; padding: 5px 9px; border-radius: 999px; cursor: pointer; color: var(--ink-soft); }
   button.on { background: var(--card-solid); color: var(--rose-deep); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+}
+/* phones: everything in the bar shrinks a little so the settings button never falls off the edge */
+@media (max-width: 440px) {
+  .hdr { gap: 2px; padding: 0 6px; min-height: 56px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .lang-pills { padding: 2px; button { padding: 4px 6px; font-size: .7rem; } }
 }
 </style>

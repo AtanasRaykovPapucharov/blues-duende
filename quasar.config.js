@@ -3,8 +3,7 @@ import { defineConfig } from '#q-app/wrappers'
 
 export default defineConfig(() => {
   return {
-    // gbh е първи: облачният прогрес от Game Book Hub се връща, преди книгата да прочете localStorage
-    boot: ['gbh', 'i18n', 'fonts'],
+    boot: ['i18n', 'fonts'],
     css: ['app.scss'],
     extras: ['material-icons', 'material-icons-outlined'],
 
@@ -12,10 +11,6 @@ export default defineConfig(() => {
       target: { browser: ['es2022', 'firefox115', 'chrome115', 'safari15'], node: 'node20' },
       // hash mode + relative base → dist/spa works from any sub-folder
       vueRouterMode: 'hash',
-      // <gbh-hub-link> е custom element от gamebookhub.com/embed/hub-link.js
-      viteVuePluginOptions: {
-        template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('gbh-') } }
-      },
       extendViteConf (viteConf) {
         viteConf.base = './'
         viteConf.build = viteConf.build || {}

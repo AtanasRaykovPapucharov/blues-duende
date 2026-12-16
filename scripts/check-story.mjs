@@ -117,5 +117,26 @@ for (const lc of Object.keys(langs)) {
   const jw = Object.values(langs[lc].journal).flatMap(n => n.text).join(' ').split(/\s+/).length
   console.log(`[${lc}] story words: ${words} · journal words: ${jw}`)
 }
+
+// bridges: every key must belong to a real choice (or dice outcome), and all three languages must agree
+{
+  const valid = new Set()
+  for (const [id, n] of Object.entries(NODES)) for (const ch of n.choices || []) {
+    valid.add(`${id}.${ch.id}`)
+    if (ch.dice) { valid.add(`${id}.${ch.id}_ok`); valid.add(`${id}.${ch.id}_ko`) }
+  }
+  const keys = (c) => Object.entries(c.bridges || {}).flatMap(([n, o]) => Object.keys(o).map(k => `${n}.${k}`))
+  const ref = keys(bg)
+  if (!ref.length) err('no bridges')
+  for (const k of ref) if (!valid.has(k)) err(`bridge ${k} has no matching choice`)
+  for (const [name, c] of [['en', en], ['es', es]]) {
+    const ks = new Set(keys(c))
+    for (const k of ref) if (!ks.has(k)) err(`[${name}] missing bridge ${k}`)
+    for (const k of ks) if (!ref.includes(k)) err(`[${name}] extra bridge ${k}`)
+    for (const k of ks) { const [n, ch] = k.split('.'); if ((c.bridges[n][ch] || '').length < 60) err(`[${name}] bridge ${k} too short`) }
+  }
+  console.log(`bridges: ${ref.length} per language`)
+}
+
 if (errors.length) { console.error('ERRORS:\n' + errors.join('\n')); process.exit(1) }
 console.log('OK – story is consistent')

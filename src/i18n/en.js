@@ -18,7 +18,7 @@ export default {
     continue: 'Continue',
     newGame: 'New game',
     confirmNew: 'Start again from the beginning? Lessons and endings stay, choices are erased.',
-    features: ['Two points of view', 'Two journals', '8 flamenco lessons', 'Compás trainer', 'Dice and choices', '4 endings'],
+    features: ['8 flamenco lessons', '2 journals', '4 endings'],
     endings: 'Endings found: {n} of {total}',
     lang: 'Language'
   },

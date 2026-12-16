@@ -1,7 +1,7 @@
 {
   "name": "blues-duende",
   "version": "1.0.0",
-  "description": "Джони, блус китарист от Мисисипи, и Есмералда, певица и танцьорка от Триана. Избори, зарове, 8 урока по фламенко с тренажор за компаса и 4 финала.",
+  "description": "Блус и дуенде – книга-игра за Джони и Есмералда, с уроци по фламенко китара",
   "productName": "Blues & Duende",
   "type": "module",
   "private": true,
@@ -17,8 +17,6 @@
     "@fontsource/cormorant-garamond": "^5.2.0",
     "@fontsource/marck-script": "^5.2.0",
     "@quasar/extras": "^1.17.0",
-    "@vercel/functions": "^4.0.1",
-    "jose": "^6.3.1",
     "pinia": "^3.0.3",
     "quasar": "^2.18.0",
     "three": "^0.180.0",

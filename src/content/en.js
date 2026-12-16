@@ -1,12 +1,13 @@
 // English text of the gamebook. *italic* is rendered as emphasis. Dialogue uses "–".
 import lessons from './lessons/en.js'
 import journal from './journal/en.js'
+import bridges from './bridges/en.js'
 
 export default {
   title: 'Blues & Duende',
   subtitle: 'A gamebook about love',
   tagline: 'Two rivers, one guitar and twelve beats of the heart.',
-  intro: 'Johnny is twenty-two and plays a blues as slow as the Mississippi. He crosses the ocean to learn flamenco and finds Esme instead: a singer from Triana who rides, smokes, laughs out loud and never forgives a lie. The story is told through his eyes and through hers. You choose, roll the dice and learn the compás, and love does the rest.',
+  intro: 'Johnny is twenty-two and plays a blues as slow as the Mississippi. He crosses the ocean to learn flamenco and finds Esme instead: a singer from Triana who rides, smokes, laughs out loud and never forgives a lie. You choose, roll the dice and learn the compás, and love does the rest.',
   mapIntro: 'Andalusia, drawn in ink. Places rise out of the mist one by one as the story goes on. In the corner of the map, small and far away, the other river flows.',
 
   chapters: {
@@ -697,5 +698,6 @@ export default {
   },
 
   journal,
+  bridges,
   lessons
 }

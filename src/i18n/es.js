@@ -18,7 +18,7 @@ export default {
     continue: 'Continuar',
     newGame: 'Partida nueva',
     confirmNew: '¿Empezar desde el principio? Las lecciones y los finales se quedan; las decisiones se borran.',
-    features: ['Dos puntos de vista', 'Dos diarios', '8 lecciones de flamenco', 'Entrenador de compás', 'Dados y decisiones', '4 finales'],
+    features: ['8 lecciones de flamenco', '2 diarios', '4 finales'],
     endings: 'Finales descubiertos: {n} de {total}',
     lang: 'Idioma'
   },

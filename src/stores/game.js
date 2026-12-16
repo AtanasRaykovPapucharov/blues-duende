@@ -41,6 +41,7 @@ function freshState () {
     rolls: { total: 0, ok: 0 },
     perform: null, // { round, results:[{roll:[a,b], bonus, ok, live}] }
     lastFlags: [], // flags set by the last step (for echo paragraphs)
+    bridge: null, // { from, key, alt } – the choice that led here, told as a short lead-in
     started: Date.now(),
     finished: null
   }
@@ -70,6 +71,7 @@ export const useGameStore = defineStore('game', () => {
     undo.value.push(JSON.stringify(s.value))
     if (undo.value.length > MAX_UNDO) undo.value.shift()
     s.value.lastFlags = []
+    s.value.bridge = null
   }
   function back () {
     const snap = undo.value.pop()
@@ -222,9 +224,12 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /** take a plain choice (no dice) */
+  // a choice only counts on the page it belongs to (guards against double taps during page transitions)
+  const owns = (choice) => !!node.value?.choices?.includes(choice)
   function choose (choice) {
-    if (!checkReq(choice.req).ok) return
+    if (!owns(choice) || !checkReq(choice.req).ok) return
     snapshot()
+    s.value.bridge = { from: s.value.node, key: choice.id }
     applyFx(choice.fx)
     enter(choice.to)
   }
@@ -238,7 +243,9 @@ export const useGameStore = defineStore('game', () => {
     return { dice, bonus, total, ok, target: choice.dice.target }
   }
   function resolve (choice, result) {
+    if (!owns(choice)) return
     snapshot()
+    s.value.bridge = { from: s.value.node, key: choice.id + (result.ok ? '_ok' : '_ko'), alt: choice.id }
     s.value.rolls.total++
     if (result.ok) s.value.rolls.ok++
     applyFx(choice.fx)
@@ -250,6 +257,7 @@ export const useGameStore = defineStore('game', () => {
 
   // ── hub ──
   function hubGo (opt) {
+    if (!node.value?.hub?.options.includes(opt) || hubVisited.value.includes(opt.loc)) return
     snapshot()
     s.value.flags['hub_' + opt.loc] = true
     enter(opt.to)

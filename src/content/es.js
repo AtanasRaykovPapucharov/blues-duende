@@ -1,12 +1,13 @@
 // Texto en español del libro-juego. *cursiva* se muestra con énfasis. El diálogo va con «–».
 import lessons from './lessons/es.js'
 import journal from './journal/es.js'
+import bridges from './bridges/es.js'
 
 export default {
   title: 'Blues y duende',
   subtitle: 'Un libro-juego sobre el amor',
   tagline: 'Dos ríos, una guitarra y doce latidos del corazón.',
-  intro: 'Johnny tiene veintidós años y toca un blues tan lento como el Misisipi. Cruza el océano para aprender flamenco y lo que encuentra es a Esme: una cantaora de Triana que monta a caballo, fuma, se ríe a carcajadas y no perdona una mentira. La historia se cuenta a veces con los ojos de él y a veces con los de ella. Tú eliges, tiras los dados y aprendes el compás; el amor hace el resto.',
+  intro: 'Johnny tiene veintidós años y toca un blues tan lento como el Misisipi. Cruza el océano para aprender flamenco y lo que encuentra es a Esme: una cantaora de Triana que monta a caballo, fuma, se ríe a carcajadas y no perdona una mentira. Tú eliges, tiras los dados y aprendes el compás; el amor hace el resto.',
   mapIntro: 'Andalucía dibujada a tinta. Los lugares salen de la niebla uno a uno mientras avanza la historia. En una esquina del mapa, pequeño y lejano, corre el otro río.',
 
   chapters: {
@@ -696,5 +697,6 @@ export default {
   },
 
   journal,
+  bridges,
   lessons
 }

@@ -1,6 +1,8 @@
 <template>
   <q-page class="story-page" :class="'pov-' + node.pov">
     <div class="page-wrap">
+      <Transition name="leaf" mode="out-in">
+      <div :key="game.nodeId + ':' + (game.s.path.length)" class="scene">
       <!-- chapter heading and the illustrated plate -->
       <header class="chapter-head">
         <div class="smallcaps chap">{{ $t('story.chapter', { n: ROMAN[node.ch] }) }}</div>
@@ -12,6 +14,12 @@
       </div>
 
       <article class="page-card bd-card">
+        <!-- what happened right after the reader's choice, told by whoever made it -->
+        <section v-if="bridge" class="bridge" :class="'from-' + bridge.pov">
+          <div v-if="bridge.pov !== node.pov" class="kicker bridge-who"><span class="pov-dot" />{{ c.pov[bridge.pov] }}</div>
+          <p v-html="rich(bridge.text)" />
+          <div class="bridge-rule" aria-hidden="true"><span /><i>❦</i><span /></div>
+        </section>
         <div class="row items-start no-wrap q-mb-sm">
           <div class="col">
             <div class="kicker pov-line"><span class="pov-dot" />{{ $t('story.pov') }} {{ c.pov[node.pov] }}</div>
@@ -92,6 +100,8 @@
           </button>
         </div>
       </article>
+      </div>
+      </Transition>
     </div>
 
     <DiceDialog v-if="dice" v-model="diceOpen" :label="diceLabel" :target="dice.dice.target" :bonus="diceBonus" :chance="chanceFor(dice)" :who="dice.dice.who === 'e' ? 'e' : 'j'"
@@ -110,6 +120,7 @@ import InkIllustration from 'components/ink/InkIllustration.vue'
 import DiceDialog from 'components/DiceDialog.vue'
 import MapSvg from 'components/MapSvg.vue'
 import PerformBlock from 'components/PerformBlock.vue'
+import { NODES } from 'src/content/structure'
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
 const { t } = useI18n()
@@ -127,6 +138,14 @@ const notes = computed(() => {
   if (n.ifFlag) for (const [f, p] of Object.entries(n.ifFlag)) if (game.s.flags[f]) out.push(p)
   if (n.echo) for (const f of game.s.lastFlags || []) if (n.echo[f]) out.push(n.echo[f])
   return out
+})
+const bridge = computed(() => {
+  const b = game.s.bridge
+  if (!b) return null
+  const set = c.value.bridges?.[b.from]
+  const txt = set?.[b.key] || (b.alt ? set?.[b.alt] : null)
+  if (!txt) return null
+  return { text: txt, pov: NODES[b.from]?.pov || node.value.pov }
 })
 const hubOpts = computed(() => node.value.hub ? node.value.hub.options.map(o => ({ loc: o.loc, done: game.hubVisited.includes(o.loc) })) : [])
 
@@ -185,7 +204,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .chap { color: var(--pov); font-size: .95rem; }
 .chap-name { font-size: clamp(1.4rem, 3.6vw, 1.9rem); color: var(--ink-soft); font-style: italic; font-weight: 600; }
 .plate-wrap { position: relative; max-width: 780px; margin: 0 auto; padding: 0 6px; }
-.plate-halo { position: absolute; inset: -8% -6% -14%; background: radial-gradient(closest-side, var(--pov-soft), transparent 72%); opacity: .8; filter: blur(10px); pointer-events: none; }
+.plate-halo { position: absolute; inset: -8% 0 -14%; background: radial-gradient(closest-side, var(--pov-soft), transparent 72%); opacity: .8; filter: blur(10px); pointer-events: none; }
 .plate { position: relative; }
 .page-card { position: relative; z-index: 2; margin-top: -8px; padding: 24px 20px 28px; }
 @media (min-width: 600px) { .page-card { margin: -34px 30px 0; padding: 34px 44px 36px; } }
@@ -195,6 +214,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .back-btn { border: 1px solid var(--line); background: transparent; color: var(--ink-soft); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
 .back-btn:hover { color: var(--ink); border-color: var(--ink-soft); }
 .story-text { font-size: 1.08em; }
+/* the lead-in after a choice: a softer, slightly smaller voice that hands over to the new scene */
+.bridge { margin: 0 0 18px; animation: bridge-in .9s ease-out both; }
+.bridge p { font-size: 1.02em; font-style: italic; color: var(--ink-soft); line-height: 1.7; margin: 0; padding-left: 16px; border-left: 2px solid var(--bridge-c, var(--pov)); }
+.bridge.from-j { --bridge-c: var(--sky-deep); }
+.bridge.from-e { --bridge-c: var(--rose-deep); }
+.bridge-who { display: flex; align-items: center; gap: 8px; color: var(--bridge-c); margin-bottom: 6px; .pov-dot { background: var(--bridge-c); } }
+.bridge-rule { display: flex; align-items: center; gap: 10px; margin: 18px auto 0; max-width: 260px; color: var(--bridge-c); opacity: .55;
+  span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, currentColor, transparent); } i { font-style: normal; font-size: 1rem; } }
+@keyframes bridge-in { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+/* scenes dissolve into each other like ink drying on a page */
+.leaf-enter-active { transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.2,1), filter .55s ease; }
+.leaf-leave-active { pointer-events: none; transition: opacity .25s ease, transform .25s ease, filter .25s ease; }
+.leaf-enter-from { opacity: 0; transform: translateY(14px); filter: blur(3px); }
+.leaf-leave-to { opacity: 0; transform: translateY(-6px); filter: blur(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .leaf-enter-active, .leaf-leave-active { pointer-events: none; transition: opacity .2s; }
+  .leaf-enter-from, .leaf-leave-to { transform: none; filter: none; }
+  .bridge { animation: none; }
+}
 .choices { display: grid; gap: 12px; margin-top: 22px; }
 .lesson-callout { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; border: 1px dashed var(--pov); margin: 10px 0 4px; flex-wrap: wrap; }
 .ending { text-align: center; padding: 22px; margin-top: 14px; border-radius: 22px; background: linear-gradient(135deg, var(--butter), var(--rose)); }

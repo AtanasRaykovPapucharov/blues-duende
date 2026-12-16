@@ -101,6 +101,16 @@ const nextId = computed(() => { const i = list.value.indexOf(current.value); ret
   &:hover { transform: translateY(-3px) rotate(-.4deg); }
   &.on { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink-soft), var(--shadow); }
 }
+.book .b-title { overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 599px) {
+  .books { gap: 10px; }
+  .book { padding: 14px 10px 12px 24px; min-height: 112px;
+    .spine { width: 11px; }
+    .b-title { font-size: clamp(.98rem, 4.6vw, 1.2rem); }
+    .b-sub { font-size: .95rem; }
+    .b-count { font-size: .74rem; }
+  }
+}
 .book-j { background: linear-gradient(135deg, #3f6f99, #2f4f73); }
 .book-e { background: linear-gradient(135deg, #c94f6a, #8e3a55); }
 
