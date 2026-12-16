@@ -4,7 +4,7 @@
     <q-header class="app-header">
       <q-toolbar class="hdr">
         <!-- обратно към Game Book Hub (на телефон – само логото) -->
-        <gbh-hub-link class="hub-link" style="--gbh-link-color: var(--rose-deep); --gbh-link-text: var(--ink); --gbh-link-bg: var(--card-solid); --gbh-link-border: var(--paper-2)"></gbh-hub-link>
+        <gbh-hub-link class="hub-link" :compact.attr="hubCompact ? '' : null" style="--gbh-link-color: var(--rose-deep); --gbh-link-text: var(--ink); --gbh-link-bg: var(--card-solid); --gbh-link-border: var(--paper-2)"></gbh-hub-link>
         <router-link :to="{ name: 'home' }" class="brand" :aria-label="$t('nav.home')">
           <LogoMark :size="36" />
           <span>{{ $t('app.short') }}</span>
@@ -14,7 +14,9 @@
           <router-link v-for="tab in tabs" :key="tab.name" :to="{ name: tab.name }" class="nav-link"><InkIcon :name="tab.icon" :size="20" />{{ $t('nav.' + tab.name) }}</router-link>
         </nav>
         <q-space v-if="!phone" />
-        <div class="lang-pills" role="group" :aria-label="$t('settings.lang')">
+        <!-- narrow phones: one pill that turns BG → EN → ES; wider screens: all three -->
+        <button v-if="narrow" type="button" class="lang-one" :aria-label="$t('settings.lang') + ': ' + meta.locale.toUpperCase()" @click="cycleLang">{{ meta.locale.toUpperCase() }}</button>
+        <div v-else class="lang-pills" role="group" :aria-label="$t('settings.lang')">
           <button v-for="l in LANGS" :key="l" type="button" :class="{ on: meta.locale === l }" @click="meta.locale = l">{{ l.toUpperCase() }}</button>
         </div>
         <button type="button" class="icon-btn" :aria-label="meta.dark ? $t('settings.light') : $t('settings.dark')" @click="meta.dark = !meta.dark">
@@ -70,6 +72,11 @@ const router = useRouter()
 const meta = useMetaStore()
 const game = useGameStore()
 const phone = computed(() => $q.screen.lt.md)
+// the header has to fit the hub link too: below 400 px one language pill, and on mid-size
+// screens (where the desktop nav is shown) the hub link shows only its logo
+const narrow = computed(() => $q.screen.width > 0 && $q.screen.width < 400)
+const hubCompact = computed(() => !phone.value && $q.screen.width < 1360)
+function cycleLang () { meta.locale = LANGS[(LANGS.indexOf(meta.locale) + 1) % LANGS.length] }
 const tabs = [
   { name: 'story', icon: 'story' },
   { name: 'journal', icon: 'journal' },
@@ -95,6 +102,8 @@ function confirmNew () {
   button { border: 0; background: transparent; font: 700 .78rem 'Alegreya', serif; padding: 5px 9px; border-radius: 999px; cursor: pointer; color: var(--ink-soft); }
   button.on { background: var(--card-solid); color: var(--rose-deep); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 }
+/* the single language pill on narrow phones */
+.lang-one { border: 0; cursor: pointer; background: var(--line); color: var(--rose-deep); font: 700 .74rem 'Alegreya', serif; border-radius: 999px; padding: 6px 9px; letter-spacing: .04em; }
 /* phones: everything in the bar shrinks a little so the settings button never falls off the edge */
 @media (max-width: 440px) {
   .hdr { gap: 2px; padding: 0 6px; min-height: 56px; }
