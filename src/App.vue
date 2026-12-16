@@ -1,5 +1,6 @@
 <template>
   <router-view />
+  <GlossPopup />
 </template>
 
 <script setup>
@@ -9,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useGameStore } from 'stores/game'
 import { useMetaStore } from 'stores/meta'
 import { useContent } from 'src/content'
+import GlossPopup from 'components/GlossPopup.vue'
 
 const $q = useQuasar()
 const { t } = useI18n()

@@ -31,8 +31,8 @@
         <div class="text-center muted q-mt-sm small">{{ $t('cover.endings', { n: game.endings.length, total: ENDINGS.length }) }}</div>
       </div>
 
-      <div class="tiles">
-        <router-link v-for="tile in tiles" :key="tile.to" :to="{ name: tile.to }" class="tile bd-card">
+      <div class="tiles" :style="{ '--n': meta.locale === 'es' ? 4 : 5 }">
+        <router-link v-for="tile in tiles.filter(x => !x.hideIn || x.hideIn !== meta.locale)" :key="tile.to" :to="{ name: tile.to }" class="tile bd-card">
           <InkIcon :name="tile.icon" :size="30" />
           <span class="serif">{{ $t('nav.' + tile.to) }}</span>
         </router-link>
@@ -70,7 +70,8 @@ const tiles = [
   { to: 'journal', icon: 'journal' },
   { to: 'map', icon: 'map' },
   { to: 'lessons', icon: 'lessons' },
-  { to: 'compas', icon: 'compas' }
+  { to: 'compas', icon: 'compas' },
+  { to: 'glossary', icon: 'glossary', hideIn: 'es' }
 ]
 function confirmNew () {
   $q.dialog({ message: t('cover.confirmNew'), cancel: { flat: true, noCaps: true, color: 'grey-7' }, ok: { color: 'primary', rounded: true, noCaps: true, unelevated: true, label: t('cover.newGame') } })
@@ -105,7 +106,9 @@ function confirmNew () {
 .cta { padding: 4px 22px; }
 .small { font-size: .85rem; }
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 22px auto 0; max-width: 760px; }
-@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(var(--n, 4), 1fr); } }
+/* an odd tile out on phones spans the whole row */
+@media (max-width: 699px) { .tiles > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 10px; text-decoration: none; color: var(--ink); font-size: 1.25rem; transition: transform .2s; }
 .tile:hover { transform: translateY(-3px); color: var(--rose-deep); }
 </style>

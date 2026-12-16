@@ -12,7 +12,19 @@ export default {
     prev: 'Anterior',
     next: 'Siguiente'
   },
-  nav: { home: 'Portada', story: 'Historia', journal: 'Diarios', map: 'Mapa', lessons: 'Lecciones', compas: 'Compás', progress: 'Progreso' },
+  nav: { home: 'Portada', story: 'Historia', journal: 'Diarios', map: 'Mapa', lessons: 'Lecciones', compas: 'Compás', glossary: 'Glosario', progress: 'Progreso' },
+  glossary: {
+    title: 'Glosario',
+    intro: 'Las palabras y expresiones españolas de la historia, con notas sobre el flamenco.',
+    search: 'Buscar',
+    all: 'Todas',
+    cats: { flamenco: 'Flamenco', word: 'Palabras', phrase: 'Frases de la historia' },
+    empty: 'No hay esa palabra. Todavía.',
+    more: 'Glosario completo',
+    close: 'Cerrar',
+    count: '{n} palabras y expresiones',
+    tile: 'Las palabras españolas de la historia'
+  },
   cover: {
     start: 'Empezar la historia',
     continue: 'Continuar',

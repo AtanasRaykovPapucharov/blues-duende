@@ -1,3 +1,4 @@
+import { lookup } from './glossary.js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import bg from './bg'
@@ -22,5 +23,6 @@ export function useNotes () {
 export function rich (s) {
   return String(s || '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    // Spanish words that are in the glossary get a marker; a double click (or a tap) explains them
+    .replace(/\*([^*]+)\*/g, (m, x) => lookup(x) ? `<em class="gl" tabindex="0">${x}</em>` : `<em>${x}</em>`)
 }

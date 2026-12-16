@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
-    "test": "node scripts/check-story.mjs && node scripts/check-i18n.mjs",
+    "test": "node scripts/check-story.mjs && node scripts/check-i18n.mjs && node scripts/check-glossary.mjs",
     "postinstall": "quasar prepare"
   },
   "dependencies": {

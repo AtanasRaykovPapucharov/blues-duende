@@ -12,7 +12,19 @@ export default {
     prev: 'Previous',
     next: 'Next'
   },
-  nav: { home: 'Cover', story: 'Story', journal: 'Journals', map: 'Map', lessons: 'Lessons', compas: 'Compás', progress: 'Progress' },
+  nav: { home: 'Cover', story: 'Story', journal: 'Journals', map: 'Map', lessons: 'Lessons', compas: 'Compás', glossary: 'Glossary', progress: 'Progress' },
+  glossary: {
+    title: 'Glossary',
+    intro: 'The Spanish words and phrases from the story, with notes on flamenco. In the text they are red: double-click (on a phone, tap) to see what they mean.',
+    search: 'Search in Spanish or English',
+    all: 'All',
+    cats: { flamenco: 'Flamenco', word: 'Words', phrase: 'Phrases from the story' },
+    empty: 'No such word. Yet.',
+    more: 'Full glossary',
+    close: 'Close',
+    count: '{n} words and phrases',
+    tile: 'The Spanish words in the story'
+  },
   cover: {
     start: 'Start the story',
     continue: 'Continue',

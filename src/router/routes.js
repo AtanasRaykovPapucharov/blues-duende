@@ -12,6 +12,7 @@ const routes = [
       { path: 'lessons', name: 'lessons', component: () => import('pages/LessonsPage.vue') },
       { path: 'lessons/:id', name: 'lesson', component: () => import('pages/LessonPage.vue'), beforeEnter: (to) => (lessonById[to.params.id] ? true : { name: 'lessons' }) },
       { path: 'compas', name: 'compas', component: () => import('pages/CompasPage.vue') },
+      { path: 'glossary', name: 'glossary', component: () => import('pages/GlossaryPage.vue') },
       { path: 'progress', name: 'progress', component: () => import('pages/ProgressPage.vue') }
     ]
   },

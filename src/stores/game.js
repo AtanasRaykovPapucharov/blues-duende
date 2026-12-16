@@ -1,6 +1,6 @@
 // The gamebook engine: current page, skills, bond, inventory, flags, lessons, unlocks
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, toRaw } from 'vue'
 import { load, save, remove } from './persist'
 import {
   NODES, START_NODE, SKILLS, GUITAR_SKILLS, XP_LEVELS, UNLOCKS, LESSONS, LESSON_XP,
@@ -225,7 +225,8 @@ export const useGameStore = defineStore('game', () => {
 
   /** take a plain choice (no dice) */
   // a choice only counts on the page it belongs to (guards against double taps during page transitions)
-  const owns = (choice) => !!node.value?.choices?.includes(choice)
+  // compare raw objects: the dice dialog keeps its choice in a ref, which wraps it in a reactive proxy
+  const owns = (choice) => !!choice && !!node.value?.choices?.includes(toRaw(choice))
   function choose (choice) {
     if (!owns(choice) || !checkReq(choice.req).ok) return
     snapshot()
@@ -257,7 +258,7 @@ export const useGameStore = defineStore('game', () => {
 
   // ── hub ──
   function hubGo (opt) {
-    if (!node.value?.hub?.options.includes(opt) || hubVisited.value.includes(opt.loc)) return
+    if (!opt || !node.value?.hub?.options.includes(toRaw(opt)) || hubVisited.value.includes(opt.loc)) return
     snapshot()
     s.value.flags['hub_' + opt.loc] = true
     enter(opt.to)
