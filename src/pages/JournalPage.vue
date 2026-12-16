@@ -56,7 +56,8 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useGameStore } from 'stores/game'
 import { useContent, rich } from 'src/content'
 import { JOURNAL } from 'src/content/structure'
@@ -76,6 +77,18 @@ const lastOf = (w) => written(w).slice(-1)[0]?.id || null
 const current = ref(lastOf(who.value))
 function select (w) { who.value = w; current.value = lastOf(w) }
 watch(() => game.journal.length, () => { if (!current.value) current.value = lastOf(who.value) })
+
+// "Read it" from the note about a new page opens that page
+const route = useRoute()
+const router = useRouter()
+watch(() => route.query.page, async (id) => {
+  if (!id || !open(id)) return
+  who.value = JOURNAL.find(e => e.id === id)?.who || who.value
+  current.value = id
+  router.replace({ query: {} })
+  await nextTick()
+  document.querySelector('.notebook')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}, { immediate: true })
 
 const entry = computed(() => {
   const id = current.value

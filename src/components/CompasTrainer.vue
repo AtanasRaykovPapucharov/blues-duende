@@ -44,9 +44,9 @@
 
     <div class="row justify-center q-gutter-sm q-mt-sm">
       <q-btn v-if="!running" rounded unelevated no-caps color="secondary" icon="play_arrow" :label="$t('trainer.play')" @click="startListen" />
-      <q-btn v-if="running" rounded outline no-caps color="dark" icon="stop" :label="$t('trainer.stop')" @click="stop()" />
+      <q-btn v-if="running" rounded outline no-caps icon="stop" :label="$t('trainer.stop')" @click="stop()" />
       <q-btn rounded outline no-caps color="secondary" :icon="paused ? 'play_arrow' : 'pause'" :label="paused ? $t('trainer.resume') : $t('trainer.pause')"
-        :disable="!running" class="pause-btn" @click="togglePause" />
+        :disable="!running" class="pause-btn" @click="togglePause"><q-tooltip>{{ $t('trainer.spaceKey') }}</q-tooltip></q-btn>
       <q-btn v-if="!running && allowTest" rounded unelevated no-caps color="primary" icon="sports_score" :label="$t('trainer.test')" @click="startTest" />
       <q-btn v-if="phase === 'test'" round unelevated color="accent" text-color="dark" icon="front_hand" size="lg" class="tap-btn" :aria-label="$t('trainer.tap')" @pointerdown.stop.prevent="tap" />
     </div>
@@ -65,7 +65,7 @@ import { COMPAS } from 'src/content/structure'
 import MiniCompas from 'components/MiniCompas.vue'
 import { useContent } from 'src/content'
 import { useMetaStore } from 'stores/meta'
-import { audio, clap, tick, pauseAudio, resumeAudio, claim, release } from 'src/composables/palmas'
+import { audio, clap, tick, pauseAudio, resumeAudio, claim, release, typing } from 'src/composables/palmas'
 
 const props = defineProps({
   styleId: { type: String, default: '' },
@@ -249,7 +249,10 @@ function stop (keepResult) {
 }
 
 function onKey (e) {
-  if (e.code === 'Space' && (phase.value === 'test' || phase.value === 'count')) { e.preventDefault(); tap() }
+  if (typing(e)) return
+  // Space pauses and goes on; Enter (and the on-screen button) claps
+  if (e.code === 'Space' && running.value) { e.preventDefault(); if (!e.repeat) togglePause() }
+  else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && (phase.value === 'test' || phase.value === 'count')) { e.preventDefault(); if (!e.repeat) tap() }
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })

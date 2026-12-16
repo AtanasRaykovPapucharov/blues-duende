@@ -18,10 +18,10 @@
     <!-- 1. hear it -->
     <div class="ex-controls">
       <q-btn v-if="mode !== 'play'" unelevated rounded no-caps color="secondary" icon="play_arrow" :label="$t('exercise.listen')" :disable="busy" @click="play" />
-      <q-btn v-else outline rounded no-caps color="dark" icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
+      <q-btn v-else outline rounded no-caps icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
       <!-- pause freezes everything that sounds: palmas, the count, the notes (and the microphone during a take) and goes on from the same place -->
       <q-btn outline rounded no-caps color="secondary" :icon="paused ? 'play_arrow' : 'pause'" :label="paused ? $t('exercise.resume') : $t('exercise.pause')"
-        :disable="!['play', 'count', 'rec'].includes(mode)" class="pause-btn" @click="togglePause" />
+        :disable="!['play', 'count', 'rec'].includes(mode)" class="pause-btn" @click="togglePause"><q-tooltip>{{ $t('trainer.spaceKey') }}</q-tooltip></q-btn>
       <div class="speed">
         <span class="text-caption muted">{{ $t('exercise.speed') }} {{ Math.round(speed * 100) }}%</span>
         <q-slider v-model="speed" :min="0.5" :max="1.2" :step="0.05" dense color="accent" :disable="recording" />
@@ -33,7 +33,7 @@
     <div class="ex-mic bd-card">
       <div class="row items-center no-wrap q-gutter-sm">
         <q-btn v-if="mode !== 'rec' && mode !== 'count'" unelevated rounded no-caps color="primary" icon="mic" :label="result ? $t('exercise.again') : $t('exercise.record')" :disable="mode === 'play' || mode === 'wait' || !supported" @click="record" />
-        <q-btn v-else outline rounded no-caps color="dark" icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
+        <q-btn v-else outline rounded no-caps icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
         <div class="meter" :title="$t('exercise.level')"><i :style="{ width: Math.min(100, level * 900) + '%' }" /></div>
         <q-chip v-if="best" dense icon="emoji_events" color="amber-2" text-color="brown-9" class="q-ml-auto">{{ $t('exercise.best', { n: best }) }}</q-chip>
       </div>
@@ -65,14 +65,14 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMetaStore } from 'stores/meta'
 import { useGameStore } from 'stores/game'
 import { EXERCISES, noteName } from 'src/content/exercises'
 import { COMPAS, lessonById } from 'src/content/structure'
 import TEXTS from 'src/content/exercise-texts'
-import { audio, pauseAudio, resumeAudio, claim, release } from 'src/composables/palmas'
+import { audio, pauseAudio, resumeAudio, claim, release, typing } from 'src/composables/palmas'
 import { schedule } from 'src/composables/guitar'
 import { micSupported, openMic } from 'src/composables/mic'
 import { hear, compare } from 'src/composables/listen'
@@ -247,7 +247,14 @@ function stopAll () {
   counting.value = null
   if (mode.value !== 'think') mode.value = 'idle'
 }
-onBeforeUnmount(stopAll)
+// Space pauses and goes on while the exercise sounds
+function onKey (e) {
+  if (e.code !== 'Space' || typing(e) || !['play', 'count', 'rec'].includes(mode.value)) return
+  e.preventDefault()
+  if (!e.repeat) togglePause()
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => { stopAll(); window.removeEventListener('keydown', onKey) })
 </script>
 
 <style scoped lang="scss">

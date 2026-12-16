@@ -6,6 +6,7 @@
 <script setup>
 import { watch } from 'vue'
 import { useQuasar } from 'quasar'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useGameStore } from 'stores/game'
 import { useMetaStore } from 'stores/meta'
@@ -13,6 +14,7 @@ import { useContent } from 'src/content'
 import GlossPopup from 'components/GlossPopup.vue'
 
 const $q = useQuasar()
+const router = useRouter()
 const { t } = useI18n()
 const game = useGameStore()
 const meta = useMetaStore()
@@ -33,9 +35,13 @@ watch(() => game.events.length, (n) => {
   if (!n) return
   const list = game.events.splice(0)
   // the big moments get their own coloured note; small gains are gathered into one quiet line
-  const big = list.filter(e => BIG.includes(e.type)).slice(0, 2)
+  // a new journal page is always shown, with an offer to read it; other big moments, at most two
+  const pages = list.filter(e => e.type === 'journal')
+  const big = [...pages, ...list.filter(e => BIG.includes(e.type) && e.type !== 'journal').slice(0, Math.max(0, 2 - pages.length))]
   const small = list.filter(e => !BIG.includes(e.type)).map(text).filter(Boolean)
-  big.forEach((e, i) => setTimeout(() => show(text(e), ACCENT[e.type === 'journal' ? 'journal' + e.who : e.type], e.type === 'journal' ? 3200 : 2800), i * 260))
+  big.forEach((e, i) => setTimeout(() => e.type === 'journal'
+    ? show(text(e), ACCENT['journal' + e.who], 8000, [{ label: t('toast.read'), icon: 'auto_stories', color: 'white', noCaps: true, handler: () => router.push({ name: 'journal', query: { page: e.id } }) }])
+    : show(text(e), ACCENT[e.type], 2800), i * 260))
   if (small.length) setTimeout(() => show(small.slice(0, 4).join('  ·  '), null, 2400), big.length * 260)
 })
 
@@ -59,7 +65,7 @@ function text (e) {
   return map[e.type]?.() || ''
 }
 
-function show (message, accent, timeout) {
+function show (message, accent, timeout, actions) {
   if (!message) return
   const phone = $q.screen.lt.md
   $q.notify({
@@ -69,6 +75,7 @@ function show (message, accent, timeout) {
     classes: 'bd-toast' + (phone ? ' bd-toast-phone' : ''),
     position: phone ? 'bottom' : 'top-right',
     timeout,
+    actions: actions?.length ? [...actions, { icon: 'close', color: 'white', round: true, dense: true, 'aria-label': 'close' }] : undefined,
     group: false
   })
 }

@@ -4,7 +4,10 @@
       <section class="cover-book">
         <div class="title-block">
           <div class="top-bar">
-            <div class="found serif">{{ $t('cover.endings', { n: game.endings.length, total: ENDINGS.length }) }}</div>
+            <div class="found-wrap">
+              <div class="found serif">{{ $t('cover.endings', { n: game.endings.length, total: ENDINGS.length }) }}</div>
+              <button type="button" class="new-link" @click="confirmNew">{{ $t('cover.newGame') }}</button>
+            </div>
             <div class="logo3d"><FlamencoDancer3D badge :dark="meta.dark" :accent="accents" :label="c.title" @click="accents++" /></div>
             <div class="top-cta"><q-btn unelevated rounded no-caps color="primary" class="cta-sm" :label="started ? $t('cover.continue') : $t('cover.start')" :to="{ name: 'story' }" /></div>
           </div>
@@ -74,6 +77,8 @@ const tiles = [
   { to: 'glossary', icon: 'glossary', hideIn: 'es' }
 ]
 function confirmNew () {
+  // nothing chosen yet: a new game is just the beginning
+  if (!started.value) { game.newGame(); router.push({ name: 'story' }); return }
   $q.dialog({ message: t('cover.confirmNew'), cancel: { flat: true, noCaps: true, color: 'grey-7' }, ok: { color: 'primary', rounded: true, noCaps: true, unelevated: true, label: t('cover.newGame') } })
     .onOk(() => { game.newGame(); router.push({ name: 'story' }) })
 }
@@ -85,12 +90,17 @@ function confirmNew () {
 .title-block { display: flex; flex-direction: column; align-items: center; }
 /* the bar spans exactly the width of the picture below it: endings on its left edge, the button on its right */
 .top-bar { width: 100%; max-width: 720px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.found-wrap { justify-self: start; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.new-link { border: 0; background: none; padding: 0; cursor: pointer; font: italic .85rem 'Alegreya', serif; color: var(--rose-deep);
+  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; text-align: left;
+  &:hover, &:focus-visible { text-decoration-style: solid; } }
 .found { justify-self: start; text-align: left; line-height: 1.2; color: var(--ink-soft); font-size: 1rem; font-style: italic; }
 .top-cta { justify-self: end; }
 .cta-sm { font-size: .95rem; padding: 2px 14px; min-height: 36px; }
 @media (max-width: 599px) {
   .top-bar { gap: 6px; }
   .found { font-size: .78rem; max-width: 8.5em; }
+  .new-link { font-size: .74rem; }
   .cta-sm { font-size: .8rem; padding: 0 10px; min-height: 32px; max-width: 8.5em; :deep(.q-btn__content) { line-height: 1.1; white-space: normal; text-align: center; } }
 }
 .cover-title { font-size: clamp(3rem, 10vw, 5.4rem); line-height: 1; color: var(--rose-deep); margin-top: 4px; white-space: nowrap; }

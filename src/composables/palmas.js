@@ -21,6 +21,9 @@ export function audio () {
 export async function pauseAudio () { held = true; if (ctx) await ctx.suspend() }
 export async function resumeAudio () { held = false; if (ctx) await ctx.resume() }
 
+/** a key pressed while writing in a field belongs to the field */
+export function typing (e) { const el = e.target; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) }
+
 // one player at a time (the exercise, the compás trainer…): starting one stops the other
 let owner = null
 export function claim (stop) { if (owner && owner !== stop) { const o = owner; owner = null; o() } owner = stop }

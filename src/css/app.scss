@@ -7,6 +7,7 @@
   --line: rgba(42, 34, 48, .14);
   --rose: #f4b3c2;
   --rose-deep: #c94f6a;
+  --on-rose: #fff; // text on a --rose-deep fill
   --sky: #b4d2ee;
   --sky-deep: #3f6f99;
   --mint: #bfe6d2;
@@ -34,6 +35,7 @@
   --line: rgba(241, 232, 220, .14);
   --rose: #6e3a4c;
   --rose-deep: #f08aa0;
+  --on-rose: #2a1520;
   --sky: #2f4763;
   --sky-deep: #9cc3ea;
   --mint: #29473b;
@@ -212,6 +214,13 @@ a { color: var(--sky-deep); }
 // Quasar bits in both themes
 .body--dark .q-card, .body--dark .q-menu { background: var(--card-solid); color: var(--ink); }
 .q-dialog .q-card { border-radius: 24px; }
+.body--dark {
+  // Quasar's brand colours are tuned for paper; by night the outline and flat ones need lighter ink
+  .q-btn--outline.text-secondary, .q-btn--flat.text-secondary, .text-secondary:not(.q-btn) { color: var(--sky-deep) !important; }
+  .q-btn--outline.text-primary, .q-btn--flat.text-primary, .text-primary:not(.q-btn) { color: var(--rose-deep) !important; }
+  .q-btn--outline.text-dark, .q-btn--flat.text-dark, .text-dark:not(.q-btn):not(.q-icon) { color: var(--ink) !important; }
+  .q-chip.bg-amber-2 { background: var(--butter) !important; color: var(--butter-deep) !important; }
+}
 .q-tab__label { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 1.05rem; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -148,7 +148,7 @@ export default {
     markRead: 'I read it and got it',
     readDone: 'Theory learned',
     practiceIntro: 'Listen to the compás and clap along. When you are ready, press “Clap with the compás”.',
-    testIntro: 'Clap (the button or space) only on the accents. Needed: {n}% accuracy. Headphone latency is allowed for automatically, and a test passed on the Compás page counts too.',
+    testIntro: 'Clap (the button, the screen or Enter) only on the accents. Needed: {n}% accuracy. Headphone latency is allowed for automatically, and a test passed on the Compás page counts too.',
     best: 'Best result: {n}%',
     passed: 'Test passed',
     quiz: 'Questions',
@@ -169,8 +169,9 @@ export default {
     test: 'Clap with the compás',
     pause: 'Pause',
     resume: 'Resume',
+    spaceKey: 'Space',
     tap: 'Clap!',
-    tapHint: 'Press the button, the screen or space on every accent',
+    tapHint: 'Clap with the button, the screen or Enter on every accent. Space pauses.',
     countIn: 'Get ready…',
     compases: 'Compases: {n}',
     accuracy: 'Accuracy',
@@ -232,6 +233,7 @@ export default {
     money: '€{n}',
     ending: 'Ending: {title}',
     journalJ: 'Johnny’s Journal: “{title}”',
-    journalE: 'Esme’s Reflections: “{title}”'
+    journalE: 'Esme’s Reflections: “{title}”',
+    read: 'Read it'
   }
 }

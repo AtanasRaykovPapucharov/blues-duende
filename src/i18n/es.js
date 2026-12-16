@@ -148,7 +148,7 @@ export default {
     markRead: 'Lo he leído y entendido',
     readDone: 'Teoría aprendida',
     practiceIntro: 'Escucha el compás y da palmas con él. Cuando estés listo, pulsa «Palmea con el compás».',
-    testIntro: 'Da palmas (con el botón o la barra espaciadora) solo en los acentos. Necesitas un {n}% de precisión. La latencia de los auriculares se compensa sola, y una prueba superada en la página Compás también cuenta.',
+    testIntro: 'Da palmas (con el botón, la pantalla o Enter) solo en los acentos. Necesitas un {n}% de precisión. La latencia de los auriculares se compensa sola, y una prueba superada en la página Compás también cuenta.',
     best: 'Mejor resultado: {n}%',
     passed: 'Prueba superada',
     quiz: 'Preguntas',
@@ -169,8 +169,9 @@ export default {
     test: 'Palmea con el compás',
     pause: 'Pausa',
     resume: 'Seguir',
+    spaceKey: 'Barra espaciadora',
     tap: '¡Palma!',
-    tapHint: 'Pulsa el botón, la pantalla o la barra espaciadora en cada acento',
+    tapHint: 'Da palmas con el botón, la pantalla o Enter en cada acento. La barra espaciadora pausa.',
     countIn: 'Prepárate…',
     compases: 'Compases: {n}',
     accuracy: 'Precisión',
@@ -232,6 +233,7 @@ export default {
     money: '{n} €',
     ending: 'Final: {title}',
     journalJ: 'El diario de Johnny: «{title}»',
-    journalE: 'Las reflexiones de Esme: «{title}»'
+    journalE: 'Las reflexiones de Esme: «{title}»',
+    read: 'Leer'
   }
 }

@@ -87,7 +87,7 @@ watch(() => route.query.q, focusQuery)
 .g-chip {
   border: 0; cursor: pointer; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .88rem;
   background: var(--line); color: var(--ink-soft); transition: background .2s, color .2s;
-  &.on { background: var(--rose-deep); color: #fff; }
+  &.on { background: var(--rose-deep); color: var(--on-rose); }
 }
 .g-group { font-size: 1.45rem; margin: 26px 0 10px; color: var(--rose-deep); }
 .g-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; }
