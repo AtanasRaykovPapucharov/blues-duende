@@ -95,7 +95,7 @@ export function schedule (ex, opts = {}) {
       order.forEach((st, k) => { const s = note(times[i] + k * spread, st.midi, n.beats, beatSec, vol, out); if (s) sources.push(s) })
       if (n.golpe) golpe(times[i], out)
     } else {
-      const s = note(times[i], n.midi, n.beats, beatSec, 0.55, out); if (s) sources.push(s)
+      const s = note(times[i], n.midi, n.hold || n.beats, beatSec, 0.55, out); if (s) sources.push(s) // a held bass rings on
     }
   })
   const end = t0 + ex.length * beatSec

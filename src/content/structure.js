@@ -97,7 +97,10 @@ export const CHORDS = {
   Dm: [-1, -1, 0, 2, 3, 1],
   D: [-1, -1, 0, 2, 3, 2],
   E7: [0, 2, 0, 1, 0, 0],
-  G7: [3, 2, 0, 0, 0, 1]
+  G7: [3, 2, 0, 0, 0, 1],
+  Fmaj7: [-1, -1, 3, 2, 1, 0],
+  Fmaj13: [-1, -1, 3, 2, 3, 0],
+  'Dm/F': [-1, -1, 3, 2, 3, 1]
 }
 
 /**
@@ -109,7 +112,7 @@ export const CHORDS = {
 export const LESSONS = [
   { id: 'malaguenas', skill: 'pulgar', compas: 'malaguenas', chords: ['Am', 'G', 'F', 'E'], pass: 55, quiz: [1, 0], art: 'theatre' },
   { id: 'sevillanas', skill: 'compas', compas: 'sevillanas', chords: ['Am', 'G', 'F', 'E', 'C', 'G7', 'A', 'E7'], pass: 55, quiz: [2, 1], art: 'malaga' },
-  { id: 'solea', skill: 'pulgar', compas: 'solea', chords: ['E', 'F', 'G', 'Am'], pass: 60, quiz: [0, 2], art: 'abuelo' },
+  { id: 'solea', skill: 'pulgar', compas: 'solea', chords: ['E', 'F', 'G', 'Am', 'Fmaj7', 'C', 'Fmaj13', 'Dm/F'], pass: 60, quiz: [0, 2], art: 'abuelo' },
   { id: 'tangos', skill: 'rasgueado', compas: 'tangos', chords: ['Dm', 'C', 'Bb', 'A'], pass: 60, quiz: [1, 1], art: 'kitchen' },
   { id: 'alegrias', skill: 'picado', compas: 'alegrias', chords: ['A', 'E7', 'D'], pass: 60, quiz: [2, 0], art: 'esmeralda' },
   { id: 'bulerias', skill: 'compas', compas: 'bulerias', chords: ['A', 'Bb', 'C', 'Dm'], pass: 65, quiz: [0, 1], art: 'hands' },

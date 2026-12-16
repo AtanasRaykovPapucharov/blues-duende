@@ -8,6 +8,7 @@
 // Notes on a treble staff (guitar sounds an octave lower: the 8 under the clef) with the tab beneath,
 // drawn by VexFlow. The playing note and the listening results are shown by classes on the notes.
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { FINGERS } from 'src/content/exercises'
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -23,7 +24,8 @@ let lastW = 0
 let VF = null
 
 const DUR = { 0.25: '16', 0.5: '8', 1: 'q', 1.5: 'qd', 2: 'h', 3: 'hd', 4: 'w' }
-const durOf = (n) => (n.triplet ? '32' : DUR[n.beats] || 'q')
+// a triplet note is written as the next longer value: three 32nds in the time of two, or three 16ths
+const durOf = (n) => (n.triplet ? (n.beats < 0.1 ? '32' : '16') : DUR[n.beats] || 'q')
 // sharps or flats already given by the key signature (no accidental by the note)
 const KEYSIG = { A: ['f#', 'c#', 'g#'] }
 
@@ -45,7 +47,7 @@ async function draw () {
     VF = (await import('vexflow/bravura')).default
     try { await Promise.all([document.fonts.load('30px Bravura'), document.fonts.load('12px Academico')]) } catch (e) { /* fonts come a moment later */ }
   }
-  const { Renderer, Stave, TabStave, StaveNote, TabNote, Formatter, Voice, Accidental, Dot, Beam, Articulation, StaveConnector, Modifier, FretHandFinger, Annotation, Stroke, Tuplet } = VF
+  const { Renderer, Stave, TabStave, StaveNote, TabNote, Formatter, Voice, Accidental, Dot, Beam, Articulation, StaveConnector, Modifier, FretHandFinger, Annotation, Stroke, Tuplet, GhostNote } = VF
   const BT = VF.BarlineType || VF.Barline.type
   const VJ = VF.AnnotationVerticalJustify || Annotation.VerticalJustify
   const BOTTOM = VJ.BOTTOM, TOP = VJ.TOP
@@ -109,8 +111,10 @@ async function draw () {
       }
       new StaveConnector(st, tb).setType(bar.repeatEnd || isLast ? 'boldDoubleRight' : 'singleRight').setContext(ctx).draw()
 
-      const sn = [], tn = []
-      bar.forEach(n => {
+      const sn = [], tn = [], bass = [], bassAt = []
+      const held = bar.some(n => n.hold)
+      let prevChord = null
+      bar.forEach((n, k) => {
         const d = durOf(n)
         const heads = (n.strings ? [...n.strings].sort((a, b) => a.midi - b.midi) : [n]).map(x => keyOf(x.midi, ex.flats, ex.key))
         const s = new StaveNote({ keys: heads.map(h => h.key), duration: d, autoStem: true })
@@ -120,8 +124,26 @@ async function draw () {
         // a golpe (tap on the soundboard) is the little square above the chord
         if (n.golpe) s.addModifier(new Annotation('\u25A1').setFont('Academico', 13).setVerticalJustification(TOP), 0)
         // left-hand finger beside the note, right-hand finger (p i m a / e a m i) under it, as in printed guitar music
-        if (n.finger != null) s.addModifier(new FretHandFinger(String(n.finger)).setPosition(Modifier.Position.LEFT), 0)
-        if (n.pluck) s.addModifier(new Annotation(n.pluck).setFont('Academico', 13, 'bold', 'italic').setVerticalJustification(BOTTOM), 0)
+        if (n.finger != null && !n.hold) s.addModifier(new FretHandFinger(String(n.finger)).setPosition(Modifier.Position.LEFT), 0)
+        // a chord shows its fingers where its shape begins
+        if (n.strings && FINGERS[n.chord] && n.chord !== prevChord) {
+          const sorted = [...n.strings].sort((a, b) => a.midi - b.midi)
+          sorted.forEach((x, hi) => { const f = FINGERS[n.chord][x.string - 1]; if (f != null) s.addModifier(new FretHandFinger(String(f)).setPosition(Modifier.Position.LEFT), hi) })
+        }
+        prevChord = n.chord || null
+        // a held bass: drawn again as a second voice, stem down, with its full length and the thumb under it
+        if (n.hold && DUR[n.hold] && GhostNote) {
+          const at = bar.slice(0, k).reduce((a, x) => a + x.beats, 0)
+          const fill = (beats) => { const out = []; let left = beats; for (const [b, dd] of [[2, 'h'], [1, 'q'], [0.5, '8'], [0.25, '16']]) while (left >= b - 1e-6) { out.push(new GhostNote(dd)); left -= b } return out }
+          bass.push(...fill(at))
+          const hd = DUR[n.hold]
+          const b = new StaveNote({ keys: heads.map(h => h.key), duration: hd, stemDirection: -1, stem_direction: -1 })
+          if (hd.endsWith('d')) Dot.buildAndAttach([b], { all: true })
+          if (n.finger != null) b.addModifier(new FretHandFinger(String(n.finger)).setPosition(Modifier.Position.LEFT), 0)
+          if (n.pluck) b.addModifier(new Annotation(n.pluck).setFont('Academico', 13, 'bold', 'italic').setVerticalJustification(BOTTOM), 0)
+          bass.push(b, ...fill(ex.ts[0] * 4 / ex.ts[1] - at - n.hold))
+          bassAt[k] = b
+        } else if (n.pluck) s.addModifier(new Annotation(n.pluck).setFont('Academico', 13, 'bold', 'italic').setVerticalJustification(BOTTOM), 0)
         const t = new TabNote({ positions: (n.strings || [n]).map(x => ({ str: x.string, fret: x.fret })), duration: d })
         if (d.endsWith('d')) Dot.buildAndAttach([t], { all: true })
         // the strum's direction: an arrow towards the treble strings for down, towards the bass for up
@@ -142,21 +164,27 @@ async function draw () {
         }
       }
       // the upbeat starts in the middle of a beat: beam its triplet on its own and the rest together
+      // strums and the voice above a held bass keep their stems up, as in the printed score (the beams and the
+      // triplet's 3 above, the fingers p i m a / e a m i free below)
+      const up = held || bar.some(n => n.strings)
       const beams = ex.pickup && rowsOf[r][bi] === 0
-        ? [...tuplets.map(tp => new Beam(tp.getNotes ? tp.getNotes() : tp.notes)), ...Beam.generateBeams(sn.filter((_, k) => !bar[k].triplet))]
-        : Beam.generateBeams(sn)
+        ? [...tuplets.map(tp => new Beam(tp.getNotes ? tp.getNotes() : tp.notes)), ...Beam.generateBeams(sn.filter((_, k) => !bar[k].triplet), { stemDirection: 1, stem_direction: 1 })]
+        : Beam.generateBeams(sn, up ? { stemDirection: 1, stem_direction: 1 } : {})
       const v1 = new Voice({ numBeats: ex.ts[0], beatValue: ex.ts[1] }).setStrict(false).addTickables(sn)
       const v2 = new Voice({ numBeats: ex.ts[0], beatValue: ex.ts[1] }).setStrict(false).addTickables(tn)
-      new Formatter().joinVoices([v1]).joinVoices([v2]).format([v1, v2], st.getNoteEndX() - st.getNoteStartX() - 12)
-      v1.draw(ctx, st); v2.draw(ctx, tb)
+      const v3 = bass.length ? new Voice({ numBeats: ex.ts[0], beatValue: ex.ts[1] }).setStrict(false).addTickables(bass) : null
+      new Formatter().joinVoices(v3 ? [v1, v3] : [v1]).joinVoices([v2]).format(v3 ? [v1, v3, v2] : [v1, v2], st.getNoteEndX() - st.getNoteStartX() - 12)
+      // the held bass shares its head with the same note in the voice above (one head, two stems)
+      bassAt.forEach((bn, k) => { if (bn) { bn.setXShift(0); sn[k].setXShift(0) } })
+      v1.draw(ctx, st); v2.draw(ctx, tb); v3?.draw(ctx, st)
       beams.forEach(b => b.setContext(ctx).draw())
       tuplets.forEach(tp => tp.setContext(ctx).draw())
-      sn.forEach((s, k) => all.push([s, tn[k]]))
+      sn.forEach((s, k) => all.push([s, tn[k], bassAt[k]]))
       x += w
       ni += bar.length
     })
   }
-  els = all.map(([s, t]) => [s.getSVGElement?.(), t.getSVGElement?.()])
+  els = all.map(([s, t, b]) => [s.getSVGElement?.(), t.getSVGElement?.(), b?.getSVGElement?.()])
   ready.value = true
   paint()
 }
