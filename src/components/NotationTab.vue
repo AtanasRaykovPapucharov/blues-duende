@@ -85,6 +85,7 @@ async function draw () {
   let ni = 0
   const all = []
   let lastScale = 1
+  let prevChord = null // fingers are shown where a shape begins, across bars too
   for (let r = 0; r < rows; r++) {
     const bars = rowsOf[r].map(i => ex.bars[i])
     const lead = (r === 0 ? 74 : 48) + (ex.key ? 40 : 0)
@@ -122,7 +123,6 @@ async function draw () {
       const sn = [], tn = [], bass = [], bassAt = []
       const fingers = ex.fingers || FINGERS
       const held = bar.some(n => n.hold)
-      let prevChord = null
       const shown = new Set() // an accidental holds to the end of the bar: written once
       bar.forEach((n, k) => {
         const d = durOf(n)
@@ -131,7 +131,6 @@ async function draw () {
           if (d.endsWith('d')) Dot.buildAndAttach([s], { all: true })
           if (n.golpe) s.addModifier(new Annotation('\u25A1').setFont('Academico', 13).setVerticalJustification(TOP), 0)
           sn.push(s); tn.push(new GhostNote(d))
-          prevChord = null
           return
         }
         const heads = (n.strings ? [...n.strings].sort((a, b) => a.midi - b.midi) : [n]).map(x => keyOf(x.midi, ex.flats, ex.key))

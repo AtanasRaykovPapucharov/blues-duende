@@ -30,14 +30,17 @@ function take (ex, { latency = 0, jitter = 0, wrong = 0, skip = 0, silent = fals
     }
   }
   const expected = []
-  const judge = new Set(judged(ex))
+  const judgedList = judged(ex)
+  const judge = new Set(judgedList)
   const ignore = []
   ex.notes.forEach((n, k) => {
     if (n.rest) return
     const time = t0 + n.at * beat
     if (judge.has(k)) expected.push({ time, midi: n.midi, dur: n.beats * beat, midis: n.midis, tri: n.triplet })
     else ignore.push(time)
-    if (silent || (skip && k % skip === 1)) return
+    // "missing": every other judged note is left out (a ligado or a rest does not count)
+    const jk = judgedList.indexOf(k)
+    if (silent || (skip && (jk < 0 ? k : jk) % skip === 1)) return
     const shift = wrong && k % wrong === 0 ? 2 : 0
     const t = time + latency + jitter * gauss()
     const dur = Math.min(2, n.beats * beat + 0.05)
