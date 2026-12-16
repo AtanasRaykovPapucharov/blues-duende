@@ -142,8 +142,12 @@ export function newPitch (y, sr, at, lo = 38, hi = 90) {
     const c = best - down
     if (c >= lo && sal_[c] >= 0.55 * bestS && fund(c) >= 0.25 * fund(best)) { best = c; break }
   }
-  // refine to cents with the strongest of the first two harmonics
-  return { midi: best, conf: Math.min(1, (bestS * 6) / (total + 1e-9)), salience: bestS }
+  // how much the winner stands out from a typical candidate: a played string towers over the rest,
+  // a clap or a breath of noise gives every candidate about the same
+  const all = Object.values(sal_).sort((x, y) => x - y)
+  const typical = all[Math.floor(all.length / 2)] || 1e-9
+  const contrast = bestS / typical
+  return { midi: best, conf: Math.min(1, (bestS * 6) / (total + 1e-9)), contrast, salience: bestS }
 }
 
 // what the microphone heard: [{ time (s, from the start of the buffer), midi, conf }]
@@ -152,7 +156,7 @@ export function hear (x, sr, range = [38, 90]) {
   const ons = onsets(y, s2)
   return ons.map((t) => {
     const p = newPitch(y, s2, t, range[0], range[1])
-    return { time: t, midi: p ? p.midi : null, conf: p ? p.conf : 0 }
+    return { time: t, midi: p ? p.midi : null, conf: p ? p.conf : 0, contrast: p ? p.contrast : 0 }
   })
 }
 
@@ -167,7 +171,7 @@ export function compare (expected, heard, beatSec) {
   if (!expected.length) return null
   const lo = Math.min(...expected.map(e => e.midi)) - 5, hi = Math.max(...expected.map(e => e.midi)) + 5
   // only confident pitches in the guitar's range count; clicks and noise are ignored
-  const D = heard.filter(h => h.midi != null && h.conf >= 0.55 && h.midi >= lo && h.midi <= hi)
+  const D = heard.filter(h => h.midi != null && h.conf >= 0.55 && (h.contrast == null || h.contrast >= 10) && h.midi >= lo && h.midi <= hi)
   if (!D.length) return { score: 0, silent: true, notes: expected.map(() => ({ status: 'miss' })), pitchPct: 0, rhythmPct: 0, latencyMs: 0, tendencyMs: 0, extra: 0 }
 
   // 1. a steady offset (sound card + speakers + the player's own habit), voted by matching pitches

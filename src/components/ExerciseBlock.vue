@@ -14,9 +14,9 @@
       <q-btn v-else outline rounded no-caps color="dark" icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
       <div class="speed">
         <span class="text-caption muted">{{ $t('exercise.speed') }} {{ Math.round(speed * 100) }}%</span>
-        <q-slider v-model="speed" :min="0.5" :max="1.2" :step="0.05" dense color="accent" :disable="busy" />
+        <q-slider v-model="speed" :min="0.5" :max="1.2" :step="0.05" dense color="accent" :disable="recording" />
       </div>
-      <q-toggle v-model="metronome" dense color="primary" :label="$t('exercise.metronome')" :disable="busy" />
+      <q-toggle v-model="withCompas" dense color="primary" :label="$t('exercise.compas')" />
     </div>
 
     <!-- 2. play it back -->
@@ -54,11 +54,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMetaStore } from 'stores/meta'
 import { useGameStore } from 'stores/game'
 import { EXERCISES, noteName } from 'src/content/exercises'
+import { COMPAS, lessonById } from 'src/content/structure'
 import TEXTS from 'src/content/exercise-texts'
 import { audio } from 'src/composables/palmas'
 import { schedule } from 'src/composables/guitar'
@@ -71,13 +72,15 @@ const { t } = useI18n()
 const meta = useMetaStore()
 const game = useGameStore()
 const ex = computed(() => EXERCISES[props.lessonId])
+const lessonCompas = computed(() => lessonById[props.lessonId]?.compas || props.lessonId)
 const text = computed(() => TEXTS[meta.locale]?.[props.lessonId] || '')
 const best = computed(() => game.s.lessons[props.lessonId]?.listen || 0)
 
 const speed = ref(1)
-const metronome = ref(true)
+const withCompas = ref(true) // palmas in the palo's compás under the audio
 const mode = ref('idle') // idle | play | wait | count | rec | think
 const busy = computed(() => mode.value !== 'idle')
+const recording = computed(() => ['wait', 'count', 'rec', 'think'].includes(mode.value))
 const active = ref(-1)
 const marks = ref([])
 const level = ref(0)
@@ -105,7 +108,8 @@ function follow () {
 function play () {
   stopAll()
   marks.value = []
-  plan = schedule(ex.value, { speed: speed.value, metronome: metronome.value, countIn: 1 })
+  // listening only: without the compás the count-in is silent too, just a breath before the music
+  plan = schedule(ex.value, { speed: speed.value, compas: COMPAS[lessonCompas.value], compasOn: withCompas.value, countIn: 1, countInSound: withCompas.value })
   if (!plan) return
   mode.value = 'play'
   follow()
@@ -125,8 +129,8 @@ async function record () {
     error.value = e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? t('exercise.denied') : t('exercise.unsupported')
     return
   }
-  // count-in and (optionally) a soft metronome; the guide guitar stays silent so the microphone hears only you
-  plan = schedule(ex.value, { speed: speed.value, metronome: metronome.value, countIn: 1, guitar: false })
+  // a bar of palmas to count in and (optionally) the compás; the guide guitar stays silent so the microphone hears only you
+  plan = schedule(ex.value, { speed: speed.value, compas: COMPAS[lessonCompas.value], compasOn: withCompas.value, countIn: 1, guitar: false })
   mic.start()
   mode.value = 'count'
   follow()
@@ -166,6 +170,15 @@ const drawnMarks = computed(() => {
   return out
 })
 
+// the compás switch works while it plays; a new tempo while listening starts the exercise again
+watch(withCompas, (on) => plan?.setCompas?.(on))
+let restart = 0
+watch(speed, () => {
+  if (mode.value !== 'play') return
+  clearTimeout(restart)
+  restart = setTimeout(() => { if (mode.value === 'play') play() }, 300)
+})
+
 const advice = computed(() => {
   const r = result.value
   if (!r) return ''
@@ -182,6 +195,7 @@ const advice = computed(() => {
 
 function stopAll () {
   clearTimeout(endTimer)
+  clearTimeout(restart)
   cancelAnimationFrame(raf)
   plan?.stop?.()
   plan = null

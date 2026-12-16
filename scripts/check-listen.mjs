@@ -1,6 +1,7 @@
 // The microphone check, tested without a microphone: every exercise is "played" by a synthesised guitar
-// (with room noise, the metronome bleeding in, latency and human timing) and must be judged fairly.
+// (with room noise, the palmas of the compás bleeding in, latency and human timing) and must be judged fairly.
 import { EXERCISES, midiToHz } from '../src/content/exercises.js'
+import { COMPAS } from '../src/content/structure.js'
 import { ksBuffer } from '../src/composables/ks.js'
 import { hear, compare } from '../src/composables/listen.js'
 
@@ -15,10 +16,18 @@ function take (ex, { latency = 0, jitter = 0, wrong = 0, skip = 0, silent = fals
   const len = t0 + ex.length * beat + 1.2
   const out = new Float32Array(Math.floor(len * SR))
   for (let i = 0; i < out.length; i++) out[i] = (rnd() * 2 - 1) * 0.004 // room
-  // metronome bleed: short chirps on every beat
-  for (let b = 0; b < Math.ceil(ex.length) + 2; b++) {
-    const at = Math.floor((t0 - 2 * beat + b * beat) * SR)
-    for (let i = 0; i < SR * 0.05; i++) { const t = i / SR, f = 1400 * Math.pow(0.5, t / 0.03); if (at + i >= 0 && at + i < out.length) out[at + i] += 0.05 * Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.012) }
+  // the palmas of the compás bleed into the microphone: short bursts of filtered noise on every pulse
+  const pulse = (ex.pulse || 1) * beat
+  const pal = COMPAS[ex.id]
+  const per = ex.ts[0] * 4 / ex.ts[1]
+  for (let k = -Math.round(per / (ex.pulse || 1)); k * pulse < ex.length * beat; k++) {
+    const acc = k < 0 ? k === -Math.round(per / (ex.pulse || 1)) : pal.accents.includes(k % pal.labels.length)
+    const at = Math.floor((t0 + k * pulse) * SR)
+    let prev = 0
+    for (let i = 0; i < SR * 0.08; i++) {
+      const nz = rnd() * 2 - 1, hp = nz - prev; prev = nz
+      if (at + i >= 0 && at + i < out.length) out[at + i] += (acc ? 0.12 : 0.06) * hp * Math.exp(-i / SR / (acc ? 0.03 : 0.018))
+    }
   }
   const expected = []
   ex.notes.forEach((n, k) => {

@@ -17,7 +17,7 @@ export function audio () {
 }
 
 /** a hand clap; accent = palma clara (bright, loud), otherwise palma sorda (muffled) */
-export function clap (time, accent = false, vol = 1) {
+export function clap (time, accent = false, vol = 1, dest = null) {
   if (!(vol > 0.001)) return
   const c = audio(); if (!c) return
   // three micro-bursts make it sound like real hands
@@ -32,19 +32,19 @@ export function clap (time, accent = false, vol = 1) {
     g.gain.setValueAtTime(0.0001, t)
     g.gain.exponentialRampToValueAtTime(peak, t + 0.002)
     g.gain.exponentialRampToValueAtTime(0.0001, t + dec)
-    src.connect(bp).connect(hp).connect(g).connect(c.destination)
+    src.connect(bp).connect(hp).connect(g).connect(dest || c.destination)
     src.start(t, Math.random() * 0.1); src.stop(t + dec + 0.02)
   }
 }
 
 /** a soft wooden tick to keep the pulse */
-export function tick (time, vol = 0.25) {
+export function tick (time, vol = 0.25, dest = null) {
   if (!(vol > 0.001)) return
   const c = audio(); if (!c) return
   const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(1400, time); o.frequency.exponentialRampToValueAtTime(700, time + 0.03)
   const g = c.createGain()
   g.gain.setValueAtTime(0.0001, time); g.gain.exponentialRampToValueAtTime(vol, time + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05)
-  o.connect(g).connect(c.destination); o.start(time); o.stop(time + 0.06)
+  o.connect(g).connect(dest || c.destination); o.start(time); o.stop(time + 0.06)
 }
 
 /** a plucked string (Karplus-Strong-ish with a filtered noise burst through a comb) */

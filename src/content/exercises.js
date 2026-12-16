@@ -2,6 +2,7 @@
 // Notes are written "string:fret:beats[:finger[:pluck]]" (string 1 = high e, beats in quarter notes,
 // finger = left-hand fingering shown by the note, pluck = right hand: p i m a), bars split by "|",
 // "|:" and ":|" are repeat signs, a trailing ">" marks a compás accent.
+// The palmas under the exercise follow the lesson's compás, one clap per pulse (pulse: beats per clap, default 1).
 // Single notes only, so the microphone can follow them.
 
 export const TUNING = [64, 59, 55, 50, 45, 40] // midi of the open strings 1..6 (E4 B3 G3 D3 A2 E2)
@@ -13,9 +14,9 @@ const EX = {
   solea: { ts: [3, 4], bpm: 88, flats: false, line: '6:0:1 6:1:1 6:3:1> | 6:1:1 6:0:1 6:1:1> | 6:3:1 5:0:1> 6:3:1 | 6:1:1> 6:1:1 6:0:1>' },
   tangos: { ts: [4, 4], bpm: 84, flats: true, line: '3:2:.5 3:3:.5 3:2:.5 3:0:.5 4:3:.5 4:2:.5 4:3:.5 3:0:.5 | 3:2:4' },
   alegrias: { ts: [3, 4], bpm: 80, flats: false, line: '3:2:.5 2:0:.5 2:2:.5 2:3:.5 1:0:.5 1:2:.5 | 1:4:.5 1:5:.5 1:4:.5 1:2:.5 1:0:.5 2:3:.5 | 2:2:1 2:0:1 3:2:1 | 3:2:3' },
-  bulerias: { ts: [3, 4], bpm: 104, flats: true, line: '3:2:1> 3:3:1 2:1:1 | 3:3:1> 3:2:1 3:0:1> | 4:3:1 4:2:1> 4:3:1 | 3:0:1> 3:2:2' },
-  seguiriyas: { ts: [6, 4], bpm: 66, flats: true, line: '3:3:1> 3:2:1> 3:0:1.5> 4:3:1.5> 4:2:1> | 4:3:1> 4:2:1> 4:3:1.5> 3:3:1.5> 3:2:1>' },
-  rumba: { ts: [4, 4], bpm: 92, flats: false, line: '3:2:.5 2:1:.5 1:0:.5 2:1:.5 2:0:.5 2:3:.5 3:0:.5 2:0:.5 | 3:2:.5 2:1:.5 4:3:.5 3:2:.5 3:1:.5 2:0:.5 4:2:1' }
+  bulerias: { ts: [3, 4], bpm: 104, flats: true, line: '3:2:1> 3:3:1 2:1:1 | 3:3:1> 3:2:1 3:0:1 | 4:3:1> 4:2:1 4:3:1> | 3:0:1 3:2:2>' },
+  seguiriyas: { ts: [6, 4], bpm: 66, flats: true, pulse: 0.5, line: '3:3:1> 3:2:1> 3:0:1.5> 4:3:1.5> 4:2:1> | 4:3:1> 4:2:1> 4:3:1.5> 3:3:1.5> 3:2:1>' },
+  rumba: { ts: [4, 4], bpm: 92, flats: false, pulse: 0.5, line: '3:2:.5 2:1:.5 1:0:.5 2:1:.5 2:0:.5 2:3:.5 3:0:.5 2:0:.5 | 3:2:.5 2:1:.5 4:3:.5 3:2:.5 3:1:.5 2:0:.5 4:2:1' }
 }
 
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -55,7 +56,7 @@ function parse (id, ex) {
   let t = 0
   const notes = []
   order.forEach((bi, k) => bars[bi].forEach(n => { notes.push({ ...n, bar: k, at: t }); t += n.beats }))
-  return { id, ...ex, bars, notes, length: t, drawn: v }
+  return { id, pulse: 1, ...ex, bars, notes, length: t, drawn: v }
 }
 
 export const EXERCISES = Object.fromEntries(Object.entries(EX).map(([id, ex]) => [id, parse(id, ex)]))
