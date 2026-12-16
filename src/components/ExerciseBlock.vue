@@ -145,7 +145,7 @@ function analyse () {
   mic.close(); mic = null
   setTimeout(() => { // let the "listening…" line paint first
     const heard = hear(take.samples, take.sampleRate, [36, 92]).map(h => ({ ...h, time: h.time + take.startTime }))
-    const expected = ex.value.notes.map((n, i) => ({ time: p.times[i], midi: n.midi, dur: n.beats * p.beatSec }))
+    const expected = ex.value.notes.map((n, i) => ({ time: p.times[i], midi: n.midi, dur: n.beats * p.beatSec, midis: n.midis, tri: n.triplet }))
     const r = compare(expected, heard, p.beatSec)
     result.value = r
     marks.value = r.notes.map(n => n.status)
@@ -182,7 +182,7 @@ watch(speed, () => {
 const advice = computed(() => {
   const r = result.value
   if (!r) return ''
-  const wrong = r.notes.map((n, i) => n.status === 'pitch' ? noteName(ex.value.notes[i].midi, ex.value.flats) : null).filter(Boolean)
+  const wrong = r.notes.map((n, i) => n.status === 'pitch' ? (ex.value.notes[i].strings ? ex.value.notes[i].name : noteName(ex.value.notes[i].midi, ex.value.flats)) : null).filter(Boolean)
   const parts = []
   if (r.score >= 90) parts.push(t('exercise.great'))
   else if (r.score >= 70) parts.push(t('exercise.good'))

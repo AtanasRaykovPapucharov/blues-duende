@@ -34,7 +34,7 @@ export function downsample (x, sr, target = 12000) {
 }
 
 // ── onsets ──────────────────────────────────────────────────────────────────────────────────────
-export function onsets (y, sr) {
+export function onsets (y, sr, dbg = null) {
   const N = 512, hop = 64
   const frames = Math.max(0, Math.floor((y.length - N) / hop))
   const win = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)))
@@ -56,6 +56,8 @@ export function onsets (y, sr) {
     }
     flux[f] = fl; prev = cur
   }
+  const raw = flux
+  if (dbg) { dbg.flux = flux; dbg.raw = raw; dbg.energy = energy; dbg.hop = hop; dbg.N = N }
   const peakE = energy.reduce((m, v) => Math.max(m, v), 0)
   const floor = peakE * 0.03 // ~ -30 dB under the loudest moment
   const sorted = Array.from(flux).sort((a, b) => a - b)
@@ -69,14 +71,15 @@ export function onsets (y, sr) {
     let peak = true
     for (let k = 1; k <= R && peak; k++) if (v < flux[f - k] || v < flux[f + k]) peak = false
     if (!peak) continue
-    let sum = 0, cnt = 0
-    for (let k = Math.max(0, f - L); k < Math.min(frames, f + L); k++) { sum += flux[k]; cnt++ }
-    const thr = Math.max(1.6 * sum / cnt, 0.12 * p99)
-    // a pluck is a rise in level: louder just after than at the quietest moment just before
+    // the median of the neighbourhood: dense strums nearby do not raise the bar for this one
+    const win = Array.from(flux.subarray(Math.max(0, f - L), Math.min(frames, f + L))).sort((a, b) => a - b)
+    const med = win[Math.floor(win.length / 2)]
+    const thr = Math.max(2.0 * med, 0.1 * p99)
+    // a pluck does not come out of a fading sound: the level just after must not have dropped
     let before = Infinity
     for (let k = f - 8; k < f; k++) before = Math.min(before, energy[k])
     const after = Math.max(energy[f + 2] || 0, energy[f + 4] || 0)
-    if (v > thr && after > floor && (after > before * 1.15 || (v > 2.2 * thr && after > before * 0.95)) && f - last >= minGap) { out.push((f * hop + N * 0.8) / sr); last = f }
+    if (v > thr && after > floor && after > before * 0.92 && f - last >= minGap) { out.push((f * hop + N * 0.8) / sr); last = f }
   }
   return out
 }
@@ -147,7 +150,24 @@ export function newPitch (y, sr, at, lo = 38, hi = 90) {
   const all = Object.values(sal_).sort((x, y) => x - y)
   const typical = all[Math.floor(all.length / 2)] || 1e-9
   const contrast = bestS / typical
-  return { midi: best, conf: Math.min(1, (bestS * 6) / (total + 1e-9)), contrast, salience: bestS }
+  // which pitch classes sound just after the stroke: spectral peaks folded into 12 semitones.
+  // A strummed chord piles up on its own notes (even when the same chord was already ringing),
+  // a clap in silence spreads evenly over all twelve, a wrong chord lands elsewhere.
+  const fold = (spec) => {
+    const ch = new Float32Array(12)
+    let mx = 0
+    for (let k = 2; k < spec.length - 1; k++) mx = Math.max(mx, spec[k])
+    for (let k = Math.ceil(60 / bin); k < Math.min(spec.length - 1, 2500 / bin); k++) {
+      const v = spec[k]
+      if (v < mx * 0.08 || v < spec[k - 1] || v < spec[k + 1]) continue
+      const m = 69 + 12 * Math.log2((k * bin) / 440)
+      const r = Math.round(m)
+      if (Math.abs(m - r) < 0.4) ch[((r % 12) + 12) % 12] += v
+    }
+    return ch
+  }
+  const chroma = fold(a)
+  return { midi: best, conf: Math.min(1, (bestS * 6) / (total + 1e-9)), contrast, salience: bestS, chroma }
 }
 
 // what the microphone heard: [{ time (s, from the start of the buffer), midi, conf }]
@@ -156,70 +176,102 @@ export function hear (x, sr, range = [38, 90]) {
   const ons = onsets(y, s2)
   return ons.map((t) => {
     const p = newPitch(y, s2, t, range[0], range[1])
-    return { time: t, midi: p ? p.midi : null, conf: p ? p.conf : 0, contrast: p ? p.contrast : 0 }
+    return { time: t, midi: p ? p.midi : null, conf: p ? p.conf : 0, contrast: p ? p.contrast : 0, chroma: p ? p.chroma : null }
   })
 }
 
 // ── comparing with the exercise ─────────────────────────────────────────────────────────────────
-const pitchOk = (a, b) => a != null && (Math.abs(a - b) < 0.6 || Math.abs(a - b - 12) < 0.6 || Math.abs(a - b + 12) < 0.6)
+const near = (a, b) => Math.abs(a - b) < 0.6 || Math.abs(a - b - 12) < 0.6 || Math.abs(a - b + 12) < 0.6
+// a single note must be the same note (an octave either way is forgiven); a strum must bring mostly
+// the chord's own pitch classes (a clap or the wrong chord does not)
+export function chordFit (chroma, midis) {
+  if (!chroma) return 0
+  const pcs = new Set(midis.map(m => ((m % 12) + 12) % 12))
+  let inside = 0, total = 0
+  chroma.forEach((v, pc) => { total += v; if (pcs.has(pc)) inside += v })
+  return total > 0 ? inside / total : 0
+}
+const pitchOk = (d, e) => e.midis ? chordFit(d.chroma, e.midis) >= 0.5 : d.midi != null && near(d.midi, e.midi)
 
 /**
- * expected: [{ time (s, same clock as heard), midi, dur (s) }]
- * heard:    [{ time, midi, conf }]
+ * expected: [{ time (s, same clock as heard), midi, dur (s), midis? (a chord), tri? (part of a fast triplet) }]
+ * heard:    [{ time, midi, conf, contrast }]
+ * Notes closer than 90 ms (a rasgueado triplet) are heard as one stroke and judged together.
  */
-export function compare (expected, heard, beatSec) {
-  if (!expected.length) return null
-  const lo = Math.min(...expected.map(e => e.midi)) - 5, hi = Math.max(...expected.map(e => e.midi)) + 5
-  // only confident pitches in the guitar's range count; clicks and noise are ignored
-  const D = heard.filter(h => h.midi != null && h.conf >= 0.55 && (h.contrast == null || h.contrast >= 10) && h.midi >= lo && h.midi <= hi)
-  if (!D.length) return { score: 0, silent: true, notes: expected.map(() => ({ status: 'miss' })), pitchPct: 0, rhythmPct: 0, latencyMs: 0, tendencyMs: 0, extra: 0 }
+export function compare (expectedIn, heard, beatSec) {
+  if (!expectedIn.length) return null
+  // group the strokes that are too fast to tell apart
+  const groupOf = []
+  const expected = []
+  let prev = null
+  expectedIn.forEach((e, i) => {
+    const last = expected[expected.length - 1]
+    const glue = prev && ((prev.tri && e.time - prev.time < 0.1) || e.time - prev.time < 0.06)
+    if (last && glue) { last.dur = e.time + e.dur - last.time; groupOf[i] = expected.length - 1 } else { expected.push({ ...e }); groupOf[i] = expected.length - 1 }
+    prev = e
+  })
+  const all = expected.flatMap(e => e.midis || [e.midi])
+  const lo = Math.min(...all) - 5, hi = Math.max(...all) + 5
+  // confident pitches in the guitar's range; clicks, claps and noise are ignored for single notes
+  const sure = (h) => h.midi != null && h.conf >= 0.55 && (h.contrast == null || h.contrast >= 10) && h.midi >= lo && h.midi <= hi
+  const usable = (h, e) => e.midis ? chordFit(h.chroma, e.midis) >= 0.5 : sure(h)
+  if (!heard.some(h => sure(h) || expected.some(e => e.midis && usable(h, e)))) {
+    return { score: 0, silent: true, notes: expectedIn.map(() => ({ status: 'miss' })), pitchPct: 0, rhythmPct: 0, latencyMs: 0, tendencyMs: 0, extra: 0 }
+  }
 
-  // 1. a steady offset (sound card + speakers + the player's own habit), voted by matching pitches
+  // 1. a steady offset (sound card + speakers + the player's own habit), voted by matching onsets
   const cands = [0]
-  for (const d of D) for (const e of expected) { const o = d.time - e.time; if (o > -0.15 && o < 0.6 && pitchOk(d.midi, e.midi)) cands.push(o) }
+  for (const d of heard) for (const e of expected) { const o = d.time - e.time; if (o > -0.15 && o < 0.6 && usable(d, e) && pitchOk(d, e)) cands.push(o) }
   let offset = 0, bestN = -1
   for (const o of cands) {
     let n = 0
-    for (const e of expected) if (D.some(d => Math.abs(d.time - e.time - o) < 0.09 && pitchOk(d.midi, e.midi))) n++
+    for (const e of expected) if (heard.some(d => Math.abs(d.time - e.time - o) < 0.06 && usable(d, e) && pitchOk(d, e))) n++
     if (n > bestN || (n === bestN && Math.abs(o) < Math.abs(offset))) { bestN = n; offset = o }
   }
 
-  // 2. note by note, in order
+  // 2. stroke by stroke, in order
   const used = new Set()
-  let lastJ = -1, extra = 0
-  const notes = expected.map(e => {
-    const W = Math.min(0.3, Math.max(0.1, 0.45 * Math.min(e.dur, beatSec)))
+  let extra = 0
+  const judged = expected.map(e => {
+    const W = Math.min(0.3, Math.max(e.midis ? 0.07 : 0.1, 0.45 * Math.min(e.dur, beatSec)))
     const T = e.time + offset
     let best = -1, bestCost = Infinity
-    D.forEach((d, j) => {
-      if (used.has(j) || j <= lastJ - 1) return
+    heard.forEach((d, j) => {
+      if (used.has(j) || !usable(d, e)) return
       const dt = d.time - T
       if (Math.abs(dt) > W) return
-      const cost = Math.abs(dt) + (pitchOk(d.midi, e.midi) ? 0 : 1)
+      const cost = Math.abs(dt) + (pitchOk(d, e) ? 0 : 1)
       if (cost < bestCost) { bestCost = cost; best = j }
     })
     if (best < 0) return { status: 'miss', W }
-    used.add(best); lastJ = Math.max(lastJ, best)
-    const d = D[best], dt = d.time - T
-    if (!pitchOk(d.midi, e.midi)) return { status: 'pitch', dt, heard: Math.round(d.midi), W }
-    const tight = Math.max(0.06, 0.2 * Math.min(e.dur, beatSec))
+    used.add(best)
+    const d = heard[best], dt = d.time - T
+    if (!pitchOk(d, e)) return { status: 'pitch', dt, heard: Math.round(d.midi), W }
+    const tight = Math.max(e.midis ? 0.045 : 0.06, 0.2 * Math.min(e.dur, beatSec))
     return { status: Math.abs(dt) <= tight ? 'good' : 'timing', dt, W }
   })
   const first = expected[0].time + offset - 0.25, lastT = expected[expected.length - 1].time + offset + expected[expected.length - 1].dur + 0.2
-  D.forEach((d, j) => { if (!used.has(j) && d.time > first && d.time < lastT) extra++ })
+  // an unmatched onset right after a matched one is the same pluck heard twice, not an extra note
+  const matchedTimes = [...used].map(j => heard[j].time)
+  heard.forEach((d, j) => {
+    if (used.has(j) || !sure(d) || d.time <= first || d.time >= lastT) return
+    if (matchedTimes.some(t => d.time - t > 0 && d.time - t < 0.12)) return
+    extra++
+  })
 
-  const ok = notes.filter(n => n.status === 'good' || n.status === 'timing')
+  const ok = judged.filter(n => n.status === 'good' || n.status === 'timing')
   const noteScore = (n) => (n.status === 'good' || n.status === 'timing') ? 0.55 + 0.45 * Math.max(0, 1 - Math.abs(n.dt) / n.W) : n.status === 'pitch' ? 0.1 : 0
-  const raw = notes.reduce((s, n) => s + noteScore(n), 0) / notes.length
+  const raw = judged.reduce((s, n) => s + noteScore(n), 0) / judged.length
   const score = Math.max(0, Math.round(raw * 100 - Math.min(20, extra * 2)))
   const tendency = ok.length ? ok.reduce((s, n) => s + n.dt, 0) / ok.length : 0
   return {
     score,
-    pitchPct: Math.round(100 * ok.length / notes.length),
+    pitchPct: Math.round(100 * ok.length / judged.length),
     rhythmPct: ok.length ? Math.round(100 * ok.reduce((s, n) => s + Math.max(0, 1 - Math.abs(n.dt) / n.W), 0) / ok.length) : 0,
     latencyMs: Math.round(offset * 1000),
     tendencyMs: Math.round(tendency * 1000),
     extra,
-    notes: notes.map(n => ({ status: n.status, dt: n.dt, heard: n.heard }))
+    // back to one verdict per written note
+    notes: expectedIn.map((_, i) => { const n = judged[groupOf[i]]; return { status: n.status, dt: n.dt, heard: n.heard } })
   }
 }

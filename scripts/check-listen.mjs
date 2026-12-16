@@ -17,8 +17,8 @@ function take (ex, { latency = 0, jitter = 0, wrong = 0, skip = 0, silent = fals
   const out = new Float32Array(Math.floor(len * SR))
   for (let i = 0; i < out.length; i++) out[i] = (rnd() * 2 - 1) * 0.004 // room
   // the palmas of the compás bleed into the microphone: short bursts of filtered noise on every pulse
-  const pulse = (ex.pulse || 1) * beat
-  const pal = COMPAS[ex.id]
+  const pulse = (ex.palmas?.pulse || ex.pulse || 1) * beat
+  const pal = ex.palmas ? { labels: { length: ex.palmas.labels }, accents: ex.palmas.accents } : COMPAS[ex.id]
   const per = ex.ts[0] * 4 / ex.ts[1]
   for (let k = -Math.round(per / (ex.pulse || 1)); k * pulse < ex.length * beat; k++) {
     const acc = k < 0 ? k === -Math.round(per / (ex.pulse || 1)) : pal.accents.includes(k % pal.labels.length)
@@ -32,13 +32,20 @@ function take (ex, { latency = 0, jitter = 0, wrong = 0, skip = 0, silent = fals
   const expected = []
   ex.notes.forEach((n, k) => {
     const time = t0 + n.at * beat
-    expected.push({ time, midi: n.midi, dur: n.beats * beat })
+    expected.push({ time, midi: n.midi, dur: n.beats * beat, midis: n.midis, tri: n.triplet })
     if (silent || (skip && k % skip === 1)) return
-    const midi = wrong && k % wrong === 0 ? n.midi + 2 : n.midi
-    const start = Math.floor((time + latency + jitter * gauss()) * SR)
+    const shift = wrong && k % wrong === 0 ? 2 : 0
+    const t = time + latency + jitter * gauss()
     const dur = Math.min(2, n.beats * beat + 0.05)
-    const buf = ksBuffer(SR, midiToHz(midi), dur, k + 3)
-    for (let i = 0; i < buf.length && start + i < out.length; i++) if (start + i >= 0) out[start + i] += gain * buf[i] * (i > buf.length - 300 ? (buf.length - i) / 300 : 1)
+    // a single note, or a strum: the strings one after another
+    const strings = n.strings ? (n.dir === 'u' ? n.strings : [...n.strings].reverse()) : [{ midi: n.midi }]
+    const spread = n.triplet ? 0.007 : n.dir === 'u' ? 0.009 : 0.013
+    strings.forEach((st, q) => {
+      const start = Math.floor((t + q * spread) * SR)
+      const buf = ksBuffer(SR, midiToHz(st.midi + shift), dur, k * 7 + q + 3)
+      const g = n.strings ? gain * 0.5 : gain
+      for (let i = 0; i < buf.length && start + i < out.length; i++) if (start + i >= 0) out[start + i] += g * buf[i] * (i > buf.length - 300 ? (buf.length - i) / 300 : 1)
+    })
   })
   const heard = hear(out, SR)
   return compare(expected, heard, beat)
@@ -49,8 +56,14 @@ const rows = []
 for (const ex of Object.values(EXERCISES)) {
   // bars must add up to the time signature
   const per = ex.ts[0] * 4 / ex.ts[1]
-  ex.bars.forEach((b, i) => { const s = b.reduce((a, n) => a + n.beats, 0); if (Math.abs(s - per) > 1e-6) errors.push(`${ex.id}: bar ${i + 1} has ${s} beats, expected ${per}`) })
-  if (ex.notes.some(n => n.fret < 0 || n.fret > 12 || n.string < 1 || n.string > 6)) errors.push(`${ex.id}: impossible fingering`)
+  ex.bars.forEach((b, i) => {
+    if (i === 0 && ex.pickup) return // an upbeat is shorter on purpose
+    const s = b.reduce((a, n) => a + n.beats, 0)
+    if (Math.abs(s - per) > 1e-6) errors.push(`${ex.id}: bar ${i + 1} has ${s} beats, expected ${per}`)
+  })
+  const positions = ex.notes.flatMap(n => n.strings || [n])
+  if (positions.some(n => n.fret < 0 || n.fret > 12 || n.string < 1 || n.string > 6)) errors.push(`${ex.id}: impossible fingering`)
+  const chords = ex.notes.some(n => n.strings)
 
   const perfect = take(ex)
   const late = take(ex, { latency: 0.18 })

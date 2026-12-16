@@ -31,6 +31,20 @@ export function note (time, midi, beats, beatSec, vol = 0.55, dest = null) {
   return src
 }
 
+// a golpe: the ring finger taps the soundboard, a dull knock under the chord
+export function golpe (time, dest = null) {
+  const c = audio(); if (!c) return
+  const len = Math.floor(c.sampleRate * 0.09)
+  const b = c.createBuffer(1, len, c.sampleRate)
+  const d = b.getChannelData(0)
+  for (let i = 0; i < len; i++) { const t = i / c.sampleRate; d[i] = (Math.sin(2 * Math.PI * 110 * t) * 0.8 + (Math.random() * 2 - 1) * 0.35) * Math.exp(-t / 0.018) }
+  const src = c.createBufferSource(); src.buffer = b
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900
+  const g = c.createGain(); g.gain.value = 0.7
+  src.connect(lp).connect(g).connect(dest || c.destination)
+  src.start(time)
+}
+
 /**
  * Schedules an exercise. Returns the absolute audio-clock times of the count-in end (t0)
  * and of every note, so the page can follow along and the listener can compare.
@@ -51,17 +65,29 @@ export function schedule (ex, opts = {}) {
   // count-in: one bar of palmas, the first one strong
   if (countInSound) for (let b = 0; b < countIn * perBar; b++) clap(start + b * beatSec, b % perBar === 0, b % perBar === 0 ? 0.75 : 0.55, out)
   // the compás under the phrase: one clap per pulse, accents where the palo puts them
-  if (compas) {
-    const step = ex.pulse || 1
-    const n = Math.round(ex.length / step)
+  // (an exercise may bring its own count, e.g. sevillanas counted in eighths from the upbeat)
+  const pat = ex.palmas ? { labels: { length: ex.palmas.labels }, accents: ex.palmas.accents } : compas
+  if (pat) {
+    const step = ex.palmas?.pulse || ex.pulse || 1
+    const from = ex.palmas?.start || 0
+    const n = Math.floor((ex.length - from) / step + 1e-6)
     for (let k = 0; k < n; k++) {
-      const i = k % compas.labels.length
-      const acc = compas.accents.includes(i)
-      clap(t0 + k * step * beatSec, acc, acc ? 0.8 : 0.45, palmas)
+      const acc = pat.accents.includes(k % pat.labels.length)
+      clap(t0 + (from + k * step) * beatSec, acc, acc ? 0.8 : 0.45, palmas)
     }
   }
   const times = ex.notes.map(n => t0 + n.at * beatSec)
-  if (guitar) ex.notes.forEach((n, i) => { const s = note(times[i], n.midi, n.beats, beatSec, 0.55, out); if (s) sources.push(s) })
+  if (guitar) ex.notes.forEach((n, i) => {
+    if (n.strings) { // a strum: the strings one after another, bass to treble (down) or back (up)
+      const order = n.dir === 'u' ? n.strings : [...n.strings].reverse()
+      const spread = n.triplet ? 0.007 : n.dir === 'u' ? 0.009 : 0.013
+      const vol = (n.accent ? 0.34 : 0.26) * (n.dir === 'u' ? 0.8 : 1)
+      order.forEach((st, k) => { const s = note(times[i] + k * spread, st.midi, n.beats, beatSec, vol, out); if (s) sources.push(s) })
+      if (n.golpe) golpe(times[i], out)
+    } else {
+      const s = note(times[i], n.midi, n.beats, beatSec, 0.55, out); if (s) sources.push(s)
+    }
+  })
   const end = t0 + ex.length * beatSec
   let stopped = false
   return {

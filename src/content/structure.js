@@ -108,7 +108,7 @@ export const CHORDS = {
  */
 export const LESSONS = [
   { id: 'malaguenas', skill: 'pulgar', compas: 'malaguenas', chords: ['Am', 'G', 'F', 'E'], pass: 55, quiz: [1, 0], art: 'theatre' },
-  { id: 'sevillanas', skill: 'compas', compas: 'sevillanas', chords: ['Am', 'G', 'F', 'E', 'C', 'G7'], pass: 55, quiz: [2, 1], art: 'malaga' },
+  { id: 'sevillanas', skill: 'compas', compas: 'sevillanas', chords: ['Am', 'G', 'F', 'E', 'C', 'G7', 'A', 'E7'], pass: 55, quiz: [2, 1], art: 'malaga' },
   { id: 'solea', skill: 'pulgar', compas: 'solea', chords: ['E', 'F', 'G', 'Am'], pass: 60, quiz: [0, 2], art: 'abuelo' },
   { id: 'tangos', skill: 'rasgueado', compas: 'tangos', chords: ['Dm', 'C', 'Bb', 'A'], pass: 60, quiz: [1, 1], art: 'kitchen' },
   { id: 'alegrias', skill: 'picado', compas: 'alegrias', chords: ['A', 'E7', 'D'], pass: 60, quiz: [2, 0], art: 'esmeralda' },
