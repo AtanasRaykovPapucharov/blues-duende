@@ -1,0 +1,214 @@
+<template>
+  <section class="exercise">
+    <div class="ex-head">
+      <div class="serif text-h6">{{ $t('exercise.title') }}</div>
+      <span class="tag">{{ ex.ts[0] }}/{{ ex.ts[1] }} · {{ Math.round(ex.bpm * speed) }} {{ $t('trainer.bpm') }}</span>
+    </div>
+    <p class="muted q-mb-sm">{{ text }}</p>
+
+    <NotationTab :exercise="ex" :active="ex.notes[active]?.v ?? -1" :marks="drawnMarks" :label="$t('exercise.notation')" class="ex-notation" />
+
+    <!-- 1. hear it -->
+    <div class="ex-controls">
+      <q-btn v-if="mode !== 'play'" unelevated rounded no-caps color="secondary" icon="play_arrow" :label="$t('exercise.listen')" :disable="busy" @click="play" />
+      <q-btn v-else outline rounded no-caps color="dark" icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
+      <div class="speed">
+        <span class="text-caption muted">{{ $t('exercise.speed') }} {{ Math.round(speed * 100) }}%</span>
+        <q-slider v-model="speed" :min="0.5" :max="1.2" :step="0.05" dense color="accent" :disable="busy" />
+      </div>
+      <q-toggle v-model="metronome" dense color="primary" :label="$t('exercise.metronome')" :disable="busy" />
+    </div>
+
+    <!-- 2. play it back -->
+    <div class="ex-mic bd-card">
+      <div class="row items-center no-wrap q-gutter-sm">
+        <q-btn v-if="mode !== 'rec' && mode !== 'count'" unelevated rounded no-caps color="primary" icon="mic" :label="result ? $t('exercise.again') : $t('exercise.record')" :disable="mode === 'play' || mode === 'wait' || !supported" @click="record" />
+        <q-btn v-else outline rounded no-caps color="dark" icon="stop" :label="$t('exercise.stop')" @click="stopAll" />
+        <div class="meter" :title="$t('exercise.level')"><i :style="{ width: Math.min(100, level * 900) + '%' }" /></div>
+        <q-chip v-if="best" dense icon="emoji_events" color="amber-2" text-color="brown-9" class="q-ml-auto">{{ $t('exercise.best', { n: best }) }}</q-chip>
+      </div>
+      <div class="text-caption muted q-mt-xs">
+        <template v-if="!supported">{{ $t('exercise.unsupported') }}</template>
+        <template v-else-if="mode === 'wait'">{{ $t('exercise.permission') }}</template>
+        <template v-else-if="mode === 'count'"><b>{{ $t('exercise.countIn') }}</b></template>
+        <template v-else-if="mode === 'rec'"><b class="text-primary">{{ $t('exercise.recording') }}</b></template>
+        <template v-else-if="mode === 'think'">{{ $t('exercise.analyzing') }}</template>
+        <template v-else>{{ $t('exercise.hint') }}</template>
+      </div>
+      <div v-if="error" class="text-negative q-mt-xs">{{ error }}</div>
+
+      <div v-if="result" class="ex-result" :class="{ pass: result.score >= 70 }">
+        <div class="big serif">{{ result.score }}%</div>
+        <div class="parts">
+          <div><b>{{ result.pitchPct }}%</b><span>{{ $t('exercise.pitch') }}</span></div>
+          <div><b>{{ result.rhythmPct }}%</b><span>{{ $t('exercise.rhythm') }}</span></div>
+          <div><b>{{ result.latencyMs }} ms</b><span>{{ $t('exercise.latency') }}</span></div>
+        </div>
+        <p class="q-mb-none q-mt-sm">{{ advice }}</p>
+        <div class="legend">
+          <span v-for="k in ['good', 'timing', 'pitch', 'miss']" :key="k" :class="'l-' + k"><i />{{ $t('exercise.marks.' + k) }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { ref, computed, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useMetaStore } from 'stores/meta'
+import { useGameStore } from 'stores/game'
+import { EXERCISES, noteName } from 'src/content/exercises'
+import TEXTS from 'src/content/exercise-texts'
+import { audio } from 'src/composables/palmas'
+import { schedule } from 'src/composables/guitar'
+import { micSupported, openMic } from 'src/composables/mic'
+import { hear, compare } from 'src/composables/listen'
+import NotationTab from 'components/NotationTab.vue'
+
+const props = defineProps({ lessonId: { type: String, required: true } })
+const { t } = useI18n()
+const meta = useMetaStore()
+const game = useGameStore()
+const ex = computed(() => EXERCISES[props.lessonId])
+const text = computed(() => TEXTS[meta.locale]?.[props.lessonId] || '')
+const best = computed(() => game.s.lessons[props.lessonId]?.listen || 0)
+
+const speed = ref(1)
+const metronome = ref(true)
+const mode = ref('idle') // idle | play | wait | count | rec | think
+const busy = computed(() => mode.value !== 'idle')
+const active = ref(-1)
+const marks = ref([])
+const level = ref(0)
+const result = ref(null)
+const error = ref('')
+const supported = micSupported()
+
+let plan = null, raf = 0, mic = null, endTimer = 0
+
+function follow () {
+  const c = audio()
+  cancelAnimationFrame(raf)
+  const step = () => {
+    if (!plan) return
+    const now = c.currentTime
+    if (mode.value === 'count' && now >= plan.t0 - 0.02) mode.value = 'rec'
+    let i = -1
+    for (let k = 0; k < plan.times.length; k++) if (now >= plan.times[k] - 0.01) i = k
+    active.value = now > plan.end + 0.15 ? -1 : i
+    raf = requestAnimationFrame(step)
+  }
+  step()
+}
+
+function play () {
+  stopAll()
+  marks.value = []
+  plan = schedule(ex.value, { speed: speed.value, metronome: metronome.value, countIn: 1 })
+  if (!plan) return
+  mode.value = 'play'
+  follow()
+  endTimer = setTimeout(() => { if (mode.value === 'play') stopAll() }, (plan.end - audio().currentTime + 0.6) * 1000)
+}
+
+async function record () {
+  stopAll()
+  error.value = ''
+  result.value = null
+  marks.value = []
+  mode.value = 'wait'
+  try {
+    mic = await openMic((rms) => { level.value = level.value * 0.6 + rms * 0.4 })
+  } catch (e) {
+    mode.value = 'idle'
+    error.value = e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? t('exercise.denied') : t('exercise.unsupported')
+    return
+  }
+  // count-in and (optionally) a soft metronome; the guide guitar stays silent so the microphone hears only you
+  plan = schedule(ex.value, { speed: speed.value, metronome: metronome.value, countIn: 1, guitar: false })
+  mic.start()
+  mode.value = 'count'
+  follow()
+  endTimer = setTimeout(analyse, (plan.end - audio().currentTime + 1.2) * 1000)
+}
+
+function analyse () {
+  if (!mic || !plan) return
+  mode.value = 'think'
+  const take = mic.take()
+  const p = plan
+  mic.close(); mic = null
+  setTimeout(() => { // let the "listening…" line paint first
+    const heard = hear(take.samples, take.sampleRate, [36, 92]).map(h => ({ ...h, time: h.time + take.startTime }))
+    const expected = ex.value.notes.map((n, i) => ({ time: p.times[i], midi: n.midi, dur: n.beats * p.beatSec }))
+    const r = compare(expected, heard, p.beatSec)
+    result.value = r
+    marks.value = r.notes.map(n => n.status)
+    if (!r.silent) game.lessonStep(props.lessonId, 'listen', r.score)
+    if (r.silent) error.value = t('exercise.silent')
+    plan = null
+    active.value = -1
+    cancelAnimationFrame(raf)
+    mode.value = 'idle'
+  }, 30)
+}
+
+// a repeated bar is played twice but drawn once: each drawn note shows the weaker of its takes
+const RANK = { good: 0, timing: 1, pitch: 2, miss: 3 }
+const drawnMarks = computed(() => {
+  const out = []
+  marks.value.forEach((m, i) => {
+    const v = ex.value.notes[i]?.v
+    if (v == null || !m) return
+    if (out[v] == null || RANK[m] > RANK[out[v]]) out[v] = m
+  })
+  return out
+})
+
+const advice = computed(() => {
+  const r = result.value
+  if (!r) return ''
+  const wrong = r.notes.map((n, i) => n.status === 'pitch' ? noteName(ex.value.notes[i].midi, ex.value.flats) : null).filter(Boolean)
+  const parts = []
+  if (r.score >= 90) parts.push(t('exercise.great'))
+  else if (r.score >= 70) parts.push(t('exercise.good'))
+  else parts.push(t('exercise.keep'))
+  if (wrong.length) parts.push(t('exercise.wrongNotes', { notes: [...new Set(wrong)].join(', ') }))
+  if (r.tendencyMs < -35) parts.push(t('exercise.rushing'))
+  else if (r.tendencyMs > 35) parts.push(t('exercise.dragging'))
+  return parts.join(' ')
+})
+
+function stopAll () {
+  clearTimeout(endTimer)
+  cancelAnimationFrame(raf)
+  plan?.stop?.()
+  plan = null
+  if (mic) { mic.close(); mic = null }
+  active.value = -1
+  level.value = 0
+  if (mode.value !== 'think') mode.value = 'idle'
+}
+onBeforeUnmount(stopAll)
+</script>
+
+<style scoped lang="scss">
+.exercise { margin-top: 18px; }
+.ex-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ex-notation { background: var(--card-solid); border-radius: 14px; padding: 8px 4px; margin: 4px 0 10px; }
+.ex-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
+.speed { flex: 1 1 160px; min-width: 140px; }
+.ex-mic { margin-top: 14px; padding: 14px; }
+.meter { flex: 1 1 60px; max-width: 160px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden;
+  i { display: block; height: 100%; background: linear-gradient(90deg, #7cc8a0, #f0b44c, #e0607a); transition: width .08s linear; } }
+.ex-result { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--rose) 40%, transparent);
+  &.pass { background: color-mix(in srgb, var(--mint) 70%, transparent); }
+  .big { font-size: 2.4rem; line-height: 1; color: var(--rose-deep); }
+  .parts { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 6px;
+    div { display: flex; flex-direction: column; } b { font-size: 1.1rem; } span { font-size: .78rem; color: var(--ink-soft); } }
+}
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: .78rem; color: var(--ink-soft);
+  span { display: inline-flex; align-items: center; gap: 5px; } i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .l-good i { background: #3f9a6b; } .l-timing i { background: #c98a12; } .l-pitch i { background: #d1495b; } .l-miss i { background: #9aa0a6; } }
+</style>

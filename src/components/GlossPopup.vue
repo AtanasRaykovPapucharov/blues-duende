@@ -2,7 +2,7 @@
   <Transition name="gloss">
     <div v-if="entry" ref="card" class="gloss-pop bd-card" role="dialog" :aria-label="entry.es" :style="pos" @click.stop>
       <span class="gloss-arrow" :class="{ up: below }" :style="{ left: arrowX + 'px' }" />
-      <div class="g-es">{{ entry.es }}</div>
+      <div class="g-es"><span lang="es">{{ entry.es }}</span><SayButton :text="entry.es" /></div>
       <div class="g-tr">{{ entry[lang] }}</div>
       <p v-if="entry['n' + lang]" class="g-note" v-html="rich(entry['n' + lang])" />
       <div class="g-foot">
@@ -21,6 +21,7 @@ import { useRoute } from 'vue-router'
 import { useMetaStore } from 'stores/meta'
 import { lookup } from 'src/content/glossary'
 import { rich } from 'src/content'
+import SayButton from 'components/SayButton.vue'
 
 const meta = useMetaStore()
 const route = useRoute()
@@ -117,7 +118,7 @@ watch(enabled, (on) => document.documentElement.classList.toggle('gloss-on', on)
   bottom: -7px; box-shadow: 3px 3px 6px rgba(60, 30, 50, .08);
   &.up { bottom: auto; top: -7px; box-shadow: -2px -2px 4px rgba(60, 30, 50, .06); }
 }
-.g-es { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: 1.3rem; line-height: 1.2; color: var(--rose-deep); }
+.g-es { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: 1.3rem; line-height: 1.2; color: var(--rose-deep); }
 .g-tr { font-size: 1.05rem; margin-top: 3px; }
 .g-note { margin: 8px 0 0; font-size: .9rem; line-height: 1.5; color: var(--ink-soft); em { color: var(--rose-deep); } }
 .g-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--rose-deep) 25%, transparent); font-size: .8rem; }

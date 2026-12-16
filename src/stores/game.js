@@ -316,6 +316,10 @@ export const useGameStore = defineStore('game', () => {
     if (!l) return
     const st = s.value.lessons[id] || (s.value.lessons[id] = { open: true })
     const beforeUnlocks = unlocks.value.slice()
+    if (step === 'listen') { // the best microphone take; a bonus, not needed to finish the lesson
+      st.listen = Math.max(st.listen || 0, Math.round(value) || 0)
+      return
+    }
     if (step === 'best') {
       st.best = Math.max(st.best || 0, value)
       if (value >= l.pass && !st.task) {

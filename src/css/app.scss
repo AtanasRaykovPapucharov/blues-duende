@@ -143,9 +143,17 @@ a { color: var(--sky-deep); }
   &:hover { color: var(--ink); }
   &.router-link-active { color: var(--ink); background: var(--rose); }
 }
-.foot-nav { display: grid; grid-template-columns: repeat(6, 1fr); }
-.foot-nav .nav-link { min-width: 0; flex-direction: column; gap: 2px; padding: 8px 1px 7px; border-radius: 0; font-size: .7rem; font-family: 'Alegreya', serif; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foot-nav { display: grid; grid-template-columns: repeat(5, 1fr); }
+.foot-nav .nav-link { min-width: 0; flex-direction: column; gap: 2px; padding: 8px 1px 7px; border-radius: 0; font-size: .74rem; font-family: 'Alegreya', serif; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .foot-nav .nav-link.router-link-active { background: transparent; color: var(--rose-deep); }
+
+/* the menu that the mobile "more" button opens, upwards, like a fan */
+.more-menu { border-radius: 18px !important; background: var(--card-solid) !important; box-shadow: 0 16px 40px rgba(60, 30, 50, .22) !important; }
+.more-list { display: flex; flex-direction: column; padding: 6px; min-width: 190px; }
+.more-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; text-decoration: none; color: var(--ink); font-family: 'Alegreya', serif; font-size: 1.05rem;
+  &:hover { background: var(--line); }
+  &.on { color: var(--rose-deep); background: color-mix(in srgb, var(--rose) 40%, transparent); }
+}
 
 .bd-toast { border-radius: 16px !important; font-family: 'Alegreya', serif; box-shadow: var(--shadow) !important; }
 

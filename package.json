@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
-    "test": "node scripts/check-story.mjs && node scripts/check-i18n.mjs && node scripts/check-glossary.mjs",
+    "test": "node scripts/check-story.mjs && node scripts/check-i18n.mjs && node scripts/check-glossary.mjs && node scripts/check-listen.mjs",
     "postinstall": "quasar prepare"
   },
   "dependencies": {
@@ -22,6 +22,7 @@
     "pinia": "^3.0.3",
     "quasar": "^2.18.0",
     "three": "^0.180.0",
+    "vexflow": "^5.0.0",
     "vue": "^3.5.22",
     "vue-i18n": "^11.1.0",
     "vue-router": "^4.5.0"

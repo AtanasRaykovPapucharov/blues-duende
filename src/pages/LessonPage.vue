@@ -54,6 +54,8 @@
             <ol class="steps">
               <li v-for="(s, i) in L.steps" :key="i"><span class="n">{{ i + 1 }}</span><span v-html="rich(s)" /></li>
             </ol>
+            <ExerciseBlock :key="lesson.id" :lesson-id="lesson.id" />
+            <div class="serif text-h6 q-mt-lg">{{ $t('trainer.title') }}</div>
             <p class="muted">{{ $t('lessons.practiceIntro') }}</p>
             <CompasTrainer :style-id="lesson.compas" :test="false" />
           </q-tab-panel>
@@ -61,7 +63,7 @@
           <q-tab-panel name="test" class="bd-card">
             <p>{{ $t('lessons.testIntro', { n: lesson.pass }) }}</p>
             <div class="row q-gutter-sm q-mb-sm">
-              <q-chip v-if="state.best" icon="emoji_events" color="amber-2">{{ $t('lessons.best', { n: state.best }) }}</q-chip>
+              <q-chip v-if="state.best" icon="emoji_events" color="amber-2" text-color="brown-9">{{ $t('lessons.best', { n: state.best }) }}</q-chip>
               <q-chip v-if="state.task" icon="check" color="positive" text-color="white">{{ $t('lessons.passed') }}</q-chip>
             </div>
             <CompasTrainer :style-id="lesson.compas" :pass="lesson.pass" :compases="3" use-test-tempo @result="onResult" />
@@ -96,6 +98,7 @@ import InkIllustration from 'components/ink/InkIllustration.vue'
 import MiniCompas from 'components/MiniCompas.vue'
 import ChordDiagram from 'components/ChordDiagram.vue'
 import CompasTrainer from 'components/CompasTrainer.vue'
+import ExerciseBlock from 'components/ExerciseBlock.vue'
 
 const PAST = ['#f4b3c2', '#b4d2ee', '#bfe6d2', '#fae6a6', '#d9cdf3', '#fbd3b6']
 const route = useRoute()

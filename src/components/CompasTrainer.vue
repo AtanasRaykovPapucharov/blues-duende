@@ -140,12 +140,13 @@ function frame () {
     if (phase.value === 'count' && s.compasNo >= 1) phase.value = 'test'
     if (phase.value === 'test') testCompas.value = Math.min(props.compases, s.compasNo)
     // mark missed accents
-    for (const t of targets) if (!t.hit && !t.missMarked && now - t.time > window_()) { t.missMarked = true; mark(t.i, 'miss') }
+    const off = offsetOf(rawTaps)
+    for (const t of targets) if (!t.hit && !t.missMarked && now - off - t.time > window_()) { t.missMarked = true; mark(t.i, 'miss') }
   }
   if (endTime && now > endTime + window_()) finish()
 }
 
-function window_ () { return Math.min(0.13, interval() * 0.38) }
+function window_ () { return Math.min(0.14, interval() * 0.38) }
 
 function mark (i, kind) {
   flash.value = { ...flash.value, [i]: kind }
@@ -159,7 +160,7 @@ function begin (mode) {
   result.value = null
   running.value = true
   phase.value = mode === 'test' ? 'count' : 'listen'
-  idx = 0; scheduled = []; targets = []; taps = []; endTime = 0; testCompas.value = 0
+  idx = 0; scheduled = []; targets = []; taps = []; rawTaps = []; endTime = 0; testCompas.value = 0
   total = mode === 'test' ? beats.value.length * (1 + props.compases) : 0
   nextTime = c.currentTime + 0.15
   timer = setInterval(schedule, 25)
@@ -169,27 +170,57 @@ function begin (mode) {
 function startListen () { begin('listen') }
 function startTest () { begin('test') }
 
+// Everyone claps to what they hear, and what they hear comes late: Bluetooth headphones and many phones
+// add 100–250 ms. So the trainer learns each player's steady offset from their own taps and forgives it;
+// only the scatter around that offset counts.
+let rawTaps = []
+function offsetOf (times) {
+  const half = interval() / 2
+  const d = []
+  for (const t of times) {
+    let best = null
+    for (const g of targets) { const x = t - g.time; if (Math.abs(x) < half && (best === null || Math.abs(x) < Math.abs(best))) best = x }
+    if (best !== null) d.push(best)
+  }
+  if (d.length < 2) return 0
+  d.sort((a, b) => a - b)
+  return Math.max(-0.12, Math.min(0.35, d[Math.floor(d.length / 2)]))
+}
+function score (offset) {
+  const used = new Set()
+  let hits = 0, extra = 0
+  for (const t0 of rawTaps) {
+    const t = t0 - offset
+    let best = -1
+    targets.forEach((g, k) => { if (!used.has(k) && Math.abs(g.time - t) <= window_() && (best < 0 || Math.abs(g.time - t) < Math.abs(targets[best].time - t))) best = k })
+    if (best >= 0) { used.add(best); hits++ } else extra++
+  }
+  return { hits, extra }
+}
+
 function tap () {
   if (phase.value !== 'test' && phase.value !== 'count') return
   const c = audio(); if (!c) return
-  const now = c.currentTime - (c.outputLatency || 0) * 0.5
+  const now = c.currentTime
   if (meta.sound) clap(c.currentTime, true, 0.55)
   ripple.value = true; setTimeout(() => { ripple.value = false }, 140)
   if (phase.value !== 'test') return
+  rawTaps.push(now)
+  // live feedback with the offset learnt so far
+  const t = now - offsetOf(rawTaps)
   let best = null
-  for (const t of targets) {
-    if (t.hit) continue
-    const d = Math.abs(t.time - now)
-    if (d <= window_() && (!best || d < Math.abs(best.time - now))) best = t
+  for (const g of targets) {
+    if (g.hit) continue
+    const d = Math.abs(g.time - t)
+    if (d <= window_() && (!best || d < Math.abs(best.time - t))) best = g
   }
   if (best) { best.hit = true; mark(best.i, 'hit') } else taps.push(now)
 }
 
 function finish () {
-  const hits = targets.filter(t => t.hit).length
-  const extra = taps.length
+  const { hits, extra } = score(offsetOf(rawTaps))
   const pct = targets.length ? Math.max(0, Math.round((hits / (targets.length + extra * 0.5)) * 100)) : 0
-  const res = { pct, hits, extra, targets: targets.length, pass: pct >= props.pass }
+  const res = { pct, hits, extra, targets: targets.length, pass: pct >= props.pass, style: styleId.value, bpm: bpm.value, testTempo: bpm.value >= pattern.value.test }
   stop(true)
   phase.value = 'done'
   result.value = res

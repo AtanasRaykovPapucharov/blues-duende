@@ -20,7 +20,7 @@
         <h2 class="g-group serif">{{ $t('glossary.cats.' + g.cat) }}</h2>
         <dl class="g-list">
           <div v-for="e in g.items" :id="anchorId(e)" :key="e.es" class="g-item bd-card" :class="{ flash: flash === e.es }">
-            <dt lang="es">{{ e.es }}</dt>
+            <dt lang="es"><span>{{ e.es }}</span><SayButton :text="e.es" /></dt>
             <dd>
               <div class="g-tr">{{ e[lang] }}</div>
               <p v-if="e['n' + lang]" class="g-note" v-html="rich(e['n' + lang])" />
@@ -39,6 +39,7 @@ import { useRoute } from 'vue-router'
 import { useMetaStore } from 'stores/meta'
 import { ENTRIES, glossKey } from 'src/content/glossary'
 import { rich } from 'src/content'
+import SayButton from 'components/SayButton.vue'
 
 const meta = useMetaStore()
 const route = useRoute()
@@ -92,7 +93,7 @@ watch(() => route.query.q, focusQuery)
 .g-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; }
 .g-item { padding: 12px 14px; margin: 0; transition: box-shadow .4s, transform .4s; }
 .g-item.flash { box-shadow: 0 0 0 2px var(--rose-deep), 0 10px 26px rgba(200, 80, 120, .25); transform: translateY(-2px); }
-dt { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: 1.2rem; line-height: 1.25; color: var(--rose-deep); }
+dt { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: 1.2rem; line-height: 1.25; color: var(--rose-deep); }
 dd { margin: 3px 0 0; }
 .g-tr { font-size: 1rem; }
 .g-note { margin: 6px 0 0; font-size: .88rem; line-height: 1.5; color: var(--ink-soft); :deep(em) { color: var(--rose-deep); } }
