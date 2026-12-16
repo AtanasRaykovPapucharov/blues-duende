@@ -3,6 +3,8 @@
     <div class="pastel-bg" aria-hidden="true" />
     <q-header class="app-header">
       <q-toolbar class="hdr">
+        <!-- обратно към Game Book Hub (на телефон – само логото) -->
+        <gbh-hub-link class="hub-link" style="--gbh-link-color: var(--rose-deep); --gbh-link-text: var(--ink); --gbh-link-bg: var(--card-solid); --gbh-link-border: var(--paper-2)"></gbh-hub-link>
         <router-link :to="{ name: 'home' }" class="brand" :aria-label="$t('nav.home')">
           <LogoMark :size="36" />
           <span>{{ $t('app.short') }}</span>
