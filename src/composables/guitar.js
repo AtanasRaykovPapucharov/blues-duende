@@ -48,7 +48,9 @@ export function golpe (time, dest = null) {
 /**
  * Schedules an exercise. Returns the absolute audio-clock times of the count-in end (t0)
  * and of every note, so the page can follow along and the listener can compare.
- * opts: { speed (0.5–1.2), compas (the palo's palmas pattern), compasOn (palmas under the phrase), countIn, guitar }
+ * opts: { speed (0.5–1.2), compas (the palo's palmas pattern), compasOn (palmas under the phrase), countIn, guitar,
+ *         at + seg + phase: a loop round, played from beat seg of the exercise at audio time at, with no count-in;
+ *         phase is where that beat falls on the endless grid of the palmas, so the compás runs on unbroken }
  * The palmas keep the palo's compás under the music, with the accents louder. Everything goes through
  * buses: the compás can be muted while it plays, and stop() silences even what was already scheduled.
  */
@@ -68,11 +70,15 @@ export function schedule (ex, opts = {}) {
   // a count of 12 (a count of 6 goes round twice; tangos and rumba keep their own 8)
   const L = pat.labels.length
   // countIn: 'compas' (palmas, the default), 'silent' (one bar counted on screen only) or 'none'
-  const countIn = opts.countIn || 'compas'
+  const round = opts.at != null
+  const countIn = round ? 'none' : opts.countIn || 'compas'
   const countN = countIn === 'compas' ? (L < 12 && 12 % L === 0 ? 12 : L) : 0
   const silentBar = countIn === 'silent' ? perBar : 0
-  const start = c.currentTime + 0.25
+  const start = round ? opts.at : c.currentTime + 0.25
   const t0 = countIn === 'compas' ? start + (countN * step - from) * beatSec : start + silentBar * beatSec
+  const seg = round ? opts.seg || 0 : 0
+  const phase = round ? opts.phase || 0 : 0
+  const span = ex.length - seg
   const out = c.createGain(); out.connect(c.destination)
   const palmas = c.createGain(); palmas.gain.value = compasOn ? 1 : 0; palmas.connect(out)
   const sources = []
@@ -80,14 +86,18 @@ export function schedule (ex, opts = {}) {
     const acc = pat.accents.includes(k % L)
     clap(start + k * step * beatSec, acc, acc ? 0.85 : 0.5, out)
   }
-  // and the compás under the phrase, which the switch can mute
-  const n = Math.floor((ex.length - from) / step + 1e-6)
-  for (let k = 0; k < n; k++) {
+  // and the compás under the phrase, which the switch can mute: claps on the grid from + k·step, counted
+  // from the very first round, so a loop keeps the count going where it was
+  const kFirst = Math.max(0, Math.ceil((phase - from) / step - 1e-6))
+  for (let k = kFirst; from + k * step < phase + span - 1e-6; k++) {
     const acc = pat.accents.includes(k % L)
-    clap(t0 + (from + k * step) * beatSec, acc, acc ? 0.8 : 0.45, palmas)
+    clap(t0 + (from + k * step - phase) * beatSec, acc, acc ? 0.8 : 0.45, palmas)
   }
-  const times = ex.notes.map(n => t0 + n.at * beatSec)
+  // notes before the loop's starting bar are not played again (-Infinity: long gone)
+  const times = ex.notes.map(n => (n.at >= seg - 1e-6 ? t0 + (n.at - seg) * beatSec : -Infinity))
   if (guitar) ex.notes.forEach((n, i) => {
+    if (times[i] === -Infinity) return
+    if (n.rest) { if (n.golpe) golpe(times[i], out); return } // a rest is silent, unless a golpe falls on it
     if (n.strings) { // a strum: the strings one after another, bass to treble (down) or back (up)
       const order = n.dir === 'u' ? n.strings : [...n.strings].reverse()
       const spread = n.triplet ? 0.007 : n.dir === 'u' ? 0.009 : 0.013
@@ -95,13 +105,14 @@ export function schedule (ex, opts = {}) {
       order.forEach((st, k) => { const s = note(times[i] + k * spread, st.midi, n.beats, beatSec, vol, out); if (s) sources.push(s) })
       if (n.golpe) golpe(times[i], out)
     } else {
-      const s = note(times[i], n.midi, n.hold || n.beats, beatSec, 0.55, out); if (s) sources.push(s) // a held bass rings on
+      // a held bass rings on; a ligado is only the left hand hammering, much softer than a pluck
+      const s = note(times[i], n.midi, n.hold || n.beats, beatSec, n.lig ? 0.3 : 0.55, out); if (s) sources.push(s)
     }
   })
-  const end = t0 + ex.length * beatSec
+  const end = t0 + span * beatSec
   let stopped = false
   return {
-    start, t0, end, beatSec, times,
+    start, t0, end, beatSec, times, phaseEnd: phase + span,
     count: countIn === 'compas'
       ? { n: countN, step: step * beatSec, labels: pat.labels }
       : { n: silentBar, step: beatSec, labels: Array.from({ length: Math.max(1, silentBar) }, (_, i) => String(i + 1)) },

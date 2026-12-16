@@ -39,6 +39,7 @@ export default {
     stop: 'Спри',
     speed: 'Темпо',
     compas: 'С компас',
+    loop: 'Повтаряй',
     record: 'Изсвири го',
     again: 'Пак',
     level: 'Сила на звука от микрофона',

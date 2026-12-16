@@ -74,12 +74,15 @@ export function onsets (y, sr, dbg = null) {
     // the median of the neighbourhood: dense strums nearby do not raise the bar for this one
     const win = Array.from(flux.subarray(Math.max(0, f - L), Math.min(frames, f + L))).sort((a, b) => a - b)
     const med = win[Math.floor(win.length / 2)]
-    const thr = Math.max(2.0 * med, 0.1 * p99)
+    const thr = Math.max(1.6 * med, 0.1 * p99) // 1.6: dense strums nearby must not hide this one
     // a pluck does not come out of a fading sound: the level just after must not have dropped
+    // (a little, yes: a strum on a chord still ringing from the stroke before barely lifts the level)
     let before = Infinity
     for (let k = f - 8; k < f; k++) before = Math.min(before, energy[k])
-    const after = Math.max(energy[f + 2] || 0, energy[f + 4] || 0)
-    if (v > thr && after > floor && after > before * 0.92 && f - last >= minGap) { out.push((f * hop + N * 0.8) / sr); last = f }
+    const after = Math.max(energy[f + 2] || 0, energy[f + 4] || 0, energy[f + 6] || 0)
+    const strong = v > 2.0 * thr
+    if (!(v > thr && after > floor && after > before * (strong ? 0.85 : 0.92))) continue
+    if (f - last >= minGap) { out.push((f * hop + N * 0.8) / sr); last = f }
   }
   return out
 }
@@ -197,8 +200,9 @@ const pitchOk = (d, e) => e.midis ? chordFit(d.chroma, e.midis) >= 0.5 : d.midi 
  * expected: [{ time (s, same clock as heard), midi, dur (s), midis? (a chord), tri? (part of a fast triplet) }]
  * heard:    [{ time, midi, conf, contrast }]
  * Notes closer than 90 ms (a rasgueado triplet) are heard as one stroke and judged together.
+ * ignore: times of sounds that belong to the piece but are not judged (ligados, golpes): never counted as extra.
  */
-export function compare (expectedIn, heard, beatSec) {
+export function compare (expectedIn, heard, beatSec, ignore = []) {
   if (!expectedIn.length) return null
   // group the strokes that are too fast to tell apart
   const groupOf = []
@@ -222,16 +226,23 @@ export function compare (expectedIn, heard, beatSec) {
   // 1. a steady offset (sound card + speakers + the player's own habit), voted by matching onsets
   const cands = [0]
   for (const d of heard) for (const e of expected) { const o = d.time - e.time; if (o > -0.15 && o < 0.6 && usable(d, e) && pitchOk(d, e)) cands.push(o) }
+  // each stroke votes by how closely it fits, not just whether it falls inside the window: with fast strokes
+  // (a triplet every 110 ms) a wrong offset still lands many strokes near some other stroke
   let offset = 0, bestN = -1
   for (const o of cands) {
     let n = 0
-    for (const e of expected) if (heard.some(d => Math.abs(d.time - e.time - o) < 0.06 && usable(d, e) && pitchOk(d, e))) n++
-    if (n > bestN || (n === bestN && Math.abs(o) < Math.abs(offset))) { bestN = n; offset = o }
+    for (const e of expected) {
+      let close = Infinity
+      for (const d of heard) { const x = Math.abs(d.time - e.time - o); if (x < 0.06 && x < close && usable(d, e) && pitchOk(d, e)) close = x }
+      if (close < 0.06) n += 1 - close / 0.06 * 0.7
+    }
+    if (n > bestN + 1e-9 || (Math.abs(n - bestN) < 1e-9 && Math.abs(o) < Math.abs(offset))) { bestN = n; offset = o }
   }
 
   // 2. stroke by stroke, in order
   const used = new Set()
   let extra = 0
+  const extraAt = []
   const judged = expected.map(e => {
     const W = Math.min(0.3, Math.max(e.midis ? 0.07 : 0.1, 0.45 * Math.min(e.dur, beatSec)))
     const T = e.time + offset
@@ -251,12 +262,19 @@ export function compare (expectedIn, heard, beatSec) {
     return { status: Math.abs(dt) <= tight ? 'good' : 'timing', dt, W }
   })
   const first = expected[0].time + offset - 0.25, lastT = expected[expected.length - 1].time + offset + expected[expected.length - 1].dur + 0.2
-  // an unmatched onset right after a matched one is the same pluck heard twice, not an extra note
+  // an unmatched onset right after a matched one (or just before it: the first strings of a strum) is the same
+  // stroke heard twice, not an extra note
   const matchedTimes = [...used].map(j => heard[j].time)
   heard.forEach((d, j) => {
     if (used.has(j) || !sure(d) || d.time <= first || d.time >= lastT) return
     if (matchedTimes.some(t => d.time - t > 0 && d.time - t < 0.12)) return
-    extra++
+    if (matchedTimes.some(t => t - d.time > 0 && t - d.time < 0.05)) return
+    // sounds that belong to the piece but are not judged (a ligado, a golpe) are not extra notes either
+    if (ignore.some(t => Math.abs(d.time - t - offset) < 0.12)) return
+    // a strummed chord rings on and may be heard again as it fades: that is not an extra stroke
+    const ringing = expected.find(e => e.midis && d.time - offset >= e.time && d.time - offset < e.time + e.dur + 0.05)
+    if (ringing && chordFit(d.chroma, ringing.midis) >= 0.5) return
+    extra++; extraAt.push(d.time)
   })
 
   const ok = judged.filter(n => n.status === 'good' || n.status === 'timing')
@@ -271,6 +289,7 @@ export function compare (expectedIn, heard, beatSec) {
     latencyMs: Math.round(offset * 1000),
     tendencyMs: Math.round(tendency * 1000),
     extra,
+    extraAt,
     // back to one verdict per written note
     notes: expectedIn.map((_, i) => { const n = judged[groupOf[i]]; return { status: n.status, dt: n.dt, heard: n.heard } })
   }

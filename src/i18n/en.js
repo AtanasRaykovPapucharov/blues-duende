@@ -39,6 +39,7 @@ export default {
     stop: 'Stop',
     speed: 'Tempo',
     compas: 'With compás',
+    loop: 'Loop',
     record: 'Play it',
     again: 'Again',
     level: 'Microphone level',

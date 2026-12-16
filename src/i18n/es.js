@@ -39,6 +39,7 @@ export default {
     stop: 'Parar',
     speed: 'Tempo',
     compas: 'Con compás',
+    loop: 'En bucle',
     record: 'Tócalo',
     again: 'Otra vez',
     level: 'Nivel del micrófono',

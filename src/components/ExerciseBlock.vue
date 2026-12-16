@@ -2,7 +2,7 @@
   <section class="exercise">
     <div class="ex-head">
       <div class="serif text-h6">{{ $t('exercise.title') }}</div>
-      <span class="tag">{{ ex.ts[0] }}/{{ ex.ts[1] }} · {{ Math.round(ex.bpm * speed) }} {{ $t('trainer.bpm') }}</span>
+      <span class="tag">{{ ex.tsLabel }} · {{ Math.round(ex.bpm * speed) }} {{ $t('trainer.bpm') }}</span>
     </div>
     <p class="muted q-mb-sm">{{ text }}</p>
 
@@ -26,7 +26,10 @@
         <span class="text-caption muted">{{ $t('exercise.speed') }} {{ Math.round(speed * 100) }}%</span>
         <q-slider v-model="speed" :min="0.5" :max="1.2" :step="0.05" dense color="accent" :disable="recording" />
       </div>
-      <q-toggle v-model="withCompas" dense color="primary" :label="$t('exercise.compas')" />
+      <div class="toggles">
+        <q-toggle v-model="withCompas" dense color="primary" :label="$t('exercise.compas')" />
+        <q-toggle v-model="loop" dense color="primary" icon="repeat" :label="$t('exercise.loop')" />
+      </div>
     </div>
 
     <!-- 2. play it back -->
@@ -69,7 +72,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMetaStore } from 'stores/meta'
 import { useGameStore } from 'stores/game'
-import { EXERCISES, noteName } from 'src/content/exercises'
+import { EXERCISES, noteName, judged } from 'src/content/exercises'
 import { COMPAS, lessonById } from 'src/content/structure'
 import TEXTS from 'src/content/exercise-texts'
 import { audio, pauseAudio, resumeAudio, claim, release, typing } from 'src/composables/palmas'
@@ -89,6 +92,7 @@ const best = computed(() => game.s.lessons[props.lessonId]?.listen || 0)
 
 const speed = ref(1)
 const withCompas = ref(true) // palmas in the palo's compás under the audio
+const loop = ref(false) // "Чуй го" goes round and round until stopped
 const mode = ref('idle') // idle | play | wait | count | rec | think
 const busy = computed(() => mode.value !== 'idle')
 const recording = computed(() => ['wait', 'count', 'rec', 'think'].includes(mode.value))
@@ -101,6 +105,8 @@ const error = ref('')
 const supported = micSupported()
 
 let plan = null, raf = 0, mic = null, endTimer = 0
+let nextPlan = null // the next round of a loop, already scheduled so it follows without a gap
+let ringing = [] // earlier rounds, still sounding out their last notes
 let withCompasAtStart = true // what the count-in was when the take started
 // the timer that ends a take runs on the wall clock, so a pause has to hold it too
 let endAt = 0, endFn = null, remaining = 0
@@ -128,6 +134,12 @@ function follow () {
     if (!plan) return
     const now = c.currentTime
     if (mode.value === 'count' && now >= plan.t0 - 0.02) mode.value = 'rec'
+    // a loop: the next round is booked a little before this one ends, and takes over when it begins
+    if (mode.value === 'play' && loop.value && !nextPlan && now > plan.end - 1.2) queueRound()
+    if (nextPlan && now >= nextPlan.t0 - 0.01) {
+      ringing.push(plan); plan = nextPlan; nextPlan = null
+      setEnd(() => { if (mode.value === 'play' && !nextPlan) stopAll() }, (plan.end - now + 0.6) * 1000)
+    }
     // the count of the compás before the notes
     const k = Math.floor((now - plan.start) / plan.count.step + 1e-3)
     counting.value = plan.count.n && now >= plan.start - 0.02 && k < plan.count.n ? { k: k + 1, label: plan.count.labels[k % plan.count.labels.length], n: plan.count.n, silent: !withCompasAtStart } : null
@@ -137,6 +149,10 @@ function follow () {
     raf = requestAnimationFrame(step)
   }
   step()
+}
+
+function queueRound () {
+  nextPlan = schedule(ex.value, { speed: speed.value, compas: COMPAS[lessonCompas.value], compasOn: withCompas.value, at: plan.end, seg: ex.value.loopAt, phase: plan.phaseEnd })
 }
 
 function play () {
@@ -149,7 +165,7 @@ function play () {
   if (!plan) return
   mode.value = 'play'
   follow()
-  setEnd(() => { if (mode.value === 'play') stopAll() }, (plan.end - audio().currentTime + 0.6) * 1000)
+  setEnd(() => { if (mode.value === 'play' && !nextPlan) stopAll() }, (plan.end - audio().currentTime + 0.6) * 1000)
 }
 
 async function record () {
@@ -184,10 +200,14 @@ function analyse () {
   mic.close(); mic = null
   setTimeout(() => { // let the "listening…" line paint first
     const heard = hear(take.samples, take.sampleRate, [36, 92]).map(h => ({ ...h, time: h.time + take.startTime }))
-    const expected = ex.value.notes.map((n, i) => ({ time: p.times[i], midi: n.midi, dur: n.beats * p.beatSec, midis: n.midis, tri: n.triplet }))
-    const r = compare(expected, heard, p.beatSec)
-    result.value = r
-    marks.value = r.notes.map(n => n.status)
+    // rests and ligados are not judged: they keep no mark
+    const idx = judged(ex.value)
+    const expected = idx.map(i => { const n = ex.value.notes[i]; return { time: p.times[i], midi: n.midi, dur: n.beats * p.beatSec, midis: n.midis, tri: n.triplet } })
+    const ignore = ex.value.notes.map((n, i) => (n.lig || (n.rest && n.golpe) ? p.times[i] : null)).filter(t => t != null)
+    const r = compare(expected, heard, p.beatSec, ignore)
+    result.value = { ...r, notes: ex.value.notes.map(() => ({ status: null })) }
+    idx.forEach((i, k) => { result.value.notes[i] = r.notes[k] })
+    marks.value = result.value.notes.map(n => n.status)
     if (!r.silent) game.lessonStep(props.lessonId, 'listen', r.score)
     if (r.silent) error.value = t('exercise.silent')
     plan = null
@@ -210,7 +230,7 @@ const drawnMarks = computed(() => {
 })
 
 // the compás switch works while it plays; a new tempo while listening starts the exercise again
-watch(withCompas, (on) => plan?.setCompas?.(on))
+watch(withCompas, (on) => [plan, nextPlan, ...ringing].forEach(p => p?.setCompas?.(on)))
 let restart = 0
 watch(speed, () => {
   if (mode.value !== 'play') return
@@ -239,8 +259,8 @@ function stopAll () {
   release(stopAll)
   clearTimeout(restart)
   cancelAnimationFrame(raf)
-  plan?.stop?.()
-  plan = null
+  ;[plan, nextPlan, ...ringing].forEach(p => p?.stop?.())
+  plan = null; nextPlan = null; ringing = []
   if (mic) { mic.close(); mic = null }
   active.value = -1
   level.value = 0
@@ -268,6 +288,7 @@ onBeforeUnmount(() => { stopAll(); window.removeEventListener('keydown', onKey) 
 .speed { flex: 1 1 160px; min-width: 140px; }
 .ex-mic { margin-top: 14px; padding: 14px; }
 .pause-btn { flex: none; }
+.toggles { display: flex; flex-direction: column; gap: 6px; }
 .meter { flex: 1 1 60px; max-width: 160px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden;
   i { display: block; height: 100%; background: linear-gradient(90deg, #7cc8a0, #f0b44c, #e0607a); transition: width .08s linear; } }
 .ex-result { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--rose) 40%, transparent);

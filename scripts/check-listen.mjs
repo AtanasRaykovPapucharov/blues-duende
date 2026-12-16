@@ -1,6 +1,6 @@
 // The microphone check, tested without a microphone: every exercise is "played" by a synthesised guitar
 // (with room noise, the palmas of the compás bleeding in, latency and human timing) and must be judged fairly.
-import { EXERCISES, midiToHz } from '../src/content/exercises.js'
+import { EXERCISES, midiToHz, judged } from '../src/content/exercises.js'
 import { COMPAS } from '../src/content/structure.js'
 import { ksBuffer } from '../src/composables/ks.js'
 import { hear, compare } from '../src/composables/listen.js'
@@ -30,9 +30,13 @@ function take (ex, { latency = 0, jitter = 0, wrong = 0, skip = 0, silent = fals
     }
   }
   const expected = []
+  const judge = new Set(judged(ex))
+  const ignore = []
   ex.notes.forEach((n, k) => {
+    if (n.rest) return
     const time = t0 + n.at * beat
-    expected.push({ time, midi: n.midi, dur: n.beats * beat, midis: n.midis, tri: n.triplet })
+    if (judge.has(k)) expected.push({ time, midi: n.midi, dur: n.beats * beat, midis: n.midis, tri: n.triplet })
+    else ignore.push(time)
     if (silent || (skip && k % skip === 1)) return
     const shift = wrong && k % wrong === 0 ? 2 : 0
     const t = time + latency + jitter * gauss()
@@ -43,25 +47,25 @@ function take (ex, { latency = 0, jitter = 0, wrong = 0, skip = 0, silent = fals
     strings.forEach((st, q) => {
       const start = Math.floor((t + q * spread) * SR)
       const buf = ksBuffer(SR, midiToHz(st.midi + shift), dur, k * 7 + q + 3)
-      const g = n.strings ? gain * 0.5 : gain
+      const g = n.strings ? gain * 0.5 : n.lig ? gain * 0.35 : gain // a ligado is soft
       for (let i = 0; i < buf.length && start + i < out.length; i++) if (start + i >= 0) out[start + i] += g * buf[i] * (i > buf.length - 300 ? (buf.length - i) / 300 : 1)
     })
   })
   const heard = hear(out, SR)
-  return compare(expected, heard, beat)
+  return compare(expected, heard, beat, ignore)
 }
 
 const errors = []
 const rows = []
 for (const ex of Object.values(EXERCISES)) {
   // bars must add up to the time signature
-  const per = ex.ts[0] * 4 / ex.ts[1]
   ex.bars.forEach((b, i) => {
     if (i === 0 && ex.pickup) return // an upbeat is shorter on purpose
+    const per = (b.ts || ex.ts)[0] * 4 / (b.ts || ex.ts)[1]
     const s = b.reduce((a, n) => a + n.beats, 0)
     if (Math.abs(s - per) > 1e-6) errors.push(`${ex.id}: bar ${i + 1} has ${s} beats, expected ${per}`)
   })
-  const positions = ex.notes.flatMap(n => n.strings || [n])
+  const positions = ex.notes.filter(n => !n.rest).flatMap(n => n.strings || [n])
   if (positions.some(n => n.fret < 0 || n.fret > 12 || n.string < 1 || n.string > 6)) errors.push(`${ex.id}: impossible fingering`)
   const chords = ex.notes.some(n => n.strings)
 
@@ -72,6 +76,7 @@ for (const ex of Object.values(EXERCISES)) {
   const half = take(ex, { skip: 2 })
   const quiet = take(ex, { gain: 0.12 })
   const silent = take(ex, { silent: true })
+  if (process.env.DEBUG === ex.id) for (const [k, r] of Object.entries({ perfect, late, human })) console.log(k, r.score, 'extra at', r.extraAt.map(t => ((t - 1 - r.latencyMs / 1000) / (60 / ex.bpm)).toFixed(2) + 'b').join(' '), 'miss', r.notes.map((n, i) => n.status === 'miss' ? i : -1).filter(i => i >= 0).join(','))
   rows.push([ex.id, perfect.score, late.score + ` (${late.latencyMs}ms)`, human.score, quiet.score, wrong.score, half.score, silent.score])
   if (perfect.score < 92) errors.push(`${ex.id}: a perfect take scored ${perfect.score} (${JSON.stringify(perfect.notes.map(n => n.status))})`)
   if (late.score < 90) errors.push(`${ex.id}: a perfect take through 180 ms of latency scored ${late.score}`)

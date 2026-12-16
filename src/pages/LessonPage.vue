@@ -55,7 +55,7 @@
             </ol>
             <ExerciseBlock :key="lesson.id" :lesson-id="lesson.id" />
             <!-- the compás: listen and practise, then the test that counts for the lesson -->
-            <div class="serif text-h6 q-mt-lg">{{ $t('trainer.title') }}</div>
+            <div class="serif text-h6 sec-title">{{ $t('trainer.title') }}</div>
             <p class="muted q-mb-xs">{{ $t('lessons.practiceIntro') }}</p>
             <p>{{ $t('lessons.testIntro', { n: lesson.pass }) }}</p>
             <div class="row q-gutter-sm q-mb-sm">
@@ -64,7 +64,7 @@
             </div>
             <CompasTrainer :style-id="lesson.compas" :pass="lesson.pass" :compases="3" use-test-tempo @result="onResult" />
 
-            <div class="serif text-h6 q-mt-lg">{{ $t('lessons.quiz') }}</div>
+            <div class="serif text-h6 sec-title">{{ $t('lessons.quiz') }}</div>
             <div v-for="(q, qi) in L.quiz" :key="qi" class="quiz-q">
               <div class="q-mb-xs" v-html="rich(q.q)" />
               <q-option-group v-model="answers[qi]" :options="q.options.map((o, oi) => ({ label: o, value: oi }))" color="primary" :disable="state.quiz" />
@@ -138,6 +138,9 @@ function checkQuiz () {
 .steps { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; }
 .steps li { display: flex; gap: 10px; align-items: flex-start; }
 .steps .n { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--rose); display: grid; place-items: center; font-weight: 700; }
+/* the practice tab holds three parts (exercise, compás, questions): each starts with air and a thin line */
+.sec-title { margin-top: 44px; padding-top: 22px; border-top: 1px dashed var(--line); }
+@media (max-width: 599px) { .sec-title { margin-top: 34px; padding-top: 18px; } }
 .quiz-q { background: var(--card); border-radius: 14px; padding: 10px 12px; margin-top: 10px; }
 .all-done { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 16px; background: linear-gradient(90deg, var(--butter), var(--mint)); }
 </style>
