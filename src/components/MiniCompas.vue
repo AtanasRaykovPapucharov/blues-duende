@@ -11,7 +11,8 @@ const labels = computed(() => COMPAS[props.id]?.labels || [])
 const accents = computed(() => COMPAS[props.id]?.accents || [])
 </script>
 <style scoped>
-.mini { display: flex; gap: 3px; flex-wrap: wrap; }
-.mini span { min-width: 21px; height: 21px; border-radius: 6px; display: grid; place-items: center; font: 700 .72rem 'Alegreya', serif; background: rgba(42,34,48,.06); color: var(--ink-soft); padding: 0 3px; }
+/* a compás is one line: the boxes shrink (down to 15px) instead of wrapping the last ones onto a new row */
+.mini { display: flex; gap: 3px; flex-wrap: nowrap; max-width: 100%; }
+.mini span { flex: 0 1 21px; min-width: 15px; height: 21px; border-radius: 6px; display: grid; place-items: center; font: 700 .72rem 'Alegreya', serif; background: rgba(42,34,48,.06); color: var(--ink-soft); padding: 0 1px; letter-spacing: -.02em; }
 .mini span.acc { background: var(--rose-deep); color: var(--on-rose); }
 </style>
