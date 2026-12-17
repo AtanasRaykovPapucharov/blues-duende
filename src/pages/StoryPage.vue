@@ -33,8 +33,7 @@
 
         <Flourish />
         <div class="story-text">
-          <p v-for="(para, i) in paragraphs" :key="game.nodeId + i" v-html="rich(para)" />
-          <p v-for="(n, i) in notes" :key="'n' + i" class="note-p" v-html="rich(n)" />
+          <p v-for="(b, i) in blocks" :key="game.nodeId + i" :class="{ 'note-p': b.note }" v-html="rich(b.text)" />
         </div>
 
         <!-- lesson unlocked here -->
@@ -130,7 +129,8 @@ const notesC = useNotes()
 const c = computed(() => content.value)
 const node = computed(() => game.node)
 const text = computed(() => node.value.hub ? { title: c.value.hub.title, text: c.value.hub.text } : (c.value.nodes[game.nodeId] || { title: '', text: [] }))
-const paragraphs = computed(() => node.value.hub ? c.value.hub.text : text.value.text || [])
+// the hub tells of the fridge and the fan only the first time; once a place has been visited, just the call to choose
+const paragraphs = computed(() => node.value.hub ? (game.hubVisited.length && c.value.hub.textAgain ? c.value.hub.textAgain : c.value.hub.text) : text.value.text || [])
 const notes = computed(() => {
   const n = notesC.value[game.nodeId]
   if (!n) return []
@@ -138,6 +138,17 @@ const notes = computed(() => {
   if (n.ifFlag) for (const [f, p] of Object.entries(n.ifFlag)) if (game.s.flags[f]) out.push(p)
   if (n.echo) for (const f of game.s.lastFlags || []) if (n.echo[f]) out.push(n.echo[f])
   return out
+})
+// the page: its paragraphs, with each flag note in its place (after paragraph "at"), or at the end
+const blocks = computed(() => {
+  const out = paragraphs.value.map(p => ({ text: p }))
+  const tail = []
+  const placed = notes.value.map(n => (typeof n === 'string' ? { text: n } : n)).sort((a, b) => (b.at ?? -1) - (a.at ?? -1))
+  for (const n of placed) {
+    if (n.at != null && n.at < out.length) out.splice(n.at + 1, 0, { text: n.text, note: true })
+    else tail.unshift({ text: n.text, note: true })
+  }
+  return [...out, ...tail]
 })
 const bridge = computed(() => {
   const b = game.s.bridge

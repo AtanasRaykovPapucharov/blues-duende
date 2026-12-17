@@ -95,6 +95,8 @@ export const ENTRIES = [
   { es: 'Me llamo Esmeralda.', cat: P, bg: 'Казвам се Есмералда.', en: 'My name is Esmeralda.' },
   { es: 'Mi hijo la tocaba. Ahora tú.', cat: P, bg: 'Синът ми свиреше на нея. Сега ти.', en: 'My son used to play it. Now you.' },
   { es: 'Necesito un guitarrista.', cat: P, bg: 'Трябва ми китарист.', en: 'I need a guitarist.' },
+  { es: 'La segunda es mía.', cat: P, bg: 'Втората китара е моя.', en: 'The second guitar is mine.' },
+  { es: 'Otra vez. Desde el uno.', cat: P, bg: 'Пак. От едно.', en: 'Again. From one.' },
   { es: 'Ojalá.', cat: P, bg: 'Дано.', en: 'Let’s hope.', nbg: 'От арабското „ако е рекъл Бог“.', nen: 'From the Arabic “if God wills”.' },
   { es: 'Para que alguien te cuide allá.', cat: P, bg: 'За да има кой да те пази там.', en: 'So that someone looks after you there.' },
   { es: 'Perdóname, prima', cat: P, bg: 'Прости ми, братовчедке.', en: 'Forgive me, cousin.' },

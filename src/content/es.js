@@ -70,6 +70,8 @@ export default {
       'En la nevera Esme pega una hoja con *21 días* escrito con pintalabios. Cada mañana tacha un día, fuma y no dice nada, que es más temible que si gritara.',
       'Veintiún días son muchos si los cuentas y nada si los vives. Sevilla se abre ante Johnny como un abanico: el puente, el patio, el campo, el escenario, la plaza. No llegará a todo. Elige al menos tres lugares. Cada uno es una lección, una conversación o un paso hacia ella.'
     ],
+    // after the first place: only the call to choose (the fridge and the fan are told once)
+    textAgain: ['Elige al menos tres lugares. Cada uno es una lección, una conversación o un paso adelante.'],
     options: {
       river: 'Picado en el puente al atardecer',
       triana: 'Domingo: bulerías en el patio de los Montoya',
@@ -666,7 +668,7 @@ export default {
     end_promise: {
       title: 'La promesa',
       text: [
-        'El concierto salió bien. No perfecto: bien, que es más. Esme cantó como una tormenta, Johnny sostuvo el compás como un ancla y el público gritó olé justo donde tocaba. Doña Remedios los invitó para el otoño y se olvidó de quitar el nombre de Curro del cartel, pero ya nadie se fijaba.',
+        'El concierto salió bien. No perfecto: bien, que es más. Esme cantó como una tormenta, Johnny sostuvo el compás como un ancla y el público gritó olé justo donde tocaba. Doña Remedios los invitó para el otoño.',
         'Solo que el visado de Johnny caducaba y la abuela Lupe lo necesitaba para la cosecha. En el aeropuerto de Sevilla Esme no lloró. Fumó, se rió, maldijo en caló lo bastante alto como para que se volviera la seguridad. Luego lo agarró del cuello de la camisa como se agarra una rienda:',
         '– *En diciembre voy a tu río. Y me enseñas el blues. Promételo.*',
         'Diciembre. Clarksdale. Frío, por primera vez en años. Johnny espera en la estación de autobuses con dos tés que se enfrían. Del autobús baja una mujer de pelo negro, con un clavel rojo detrás de la oreja y un estuche con la guitarra blanca de su padre. Se ríe tan fuerte que el perro del sheriff se pone a ladrar y no para hasta que ella le dice algo en español.',

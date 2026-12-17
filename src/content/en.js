@@ -70,6 +70,8 @@ export default {
       'On the fridge Esme pins a sheet with *21 días* written on it in lipstick. Every morning she crosses out a day, smokes and says nothing, which is more frightening than if she shouted.',
       'Twenty-one days are a lot if you count them and nothing if you live them. Seville opens before Johnny like a fan: the bridge, the patio, the fields, the stage, the square. He will not get everywhere. Choose at least three places. Each is a lesson, a conversation or a step towards her.'
     ],
+    // after the first place: only the call to choose (the fridge and the fan are told once)
+    textAgain: ['Choose at least three places. Each is a lesson, a conversation or a step forward.'],
     options: {
       river: 'Picado on the bridge at sunset',
       triana: 'Sunday: bulerías in the Montoya patio',
@@ -667,7 +669,7 @@ export default {
     end_promise: {
       title: 'The Promise',
       text: [
-        'The concert was good. Not perfect: good, which is more. Esme sang like a storm, Johnny held the compás like an anchor, and the audience shouted olé exactly where it should. Doña Remedios invited them back for the autumn and forgot to take Curro’s name off the poster, but by then nobody noticed.',
+        'The concert was good. Not perfect: good, which is more. Esme sang like a storm, Johnny held the compás like an anchor, and the audience shouted olé exactly where it should. Doña Remedios invited them back for the autumn.',
         'Only Johnny’s visa was running out, and Grandma Lupe needed him for the harvest. At Seville airport Esme didn’t cry. She smoked, laughed, cursed in Caló loudly enough to make security turn round. Then she grabbed him by the collar, the way you grab a rein:',
         '– *En diciembre voy a tu río. Y me enseñas el blues. Promételo.* In December I’m coming to your river. And you’ll teach me the blues. Promise.',
         'December. Clarksdale. Cold, for the first time in years. Johnny stands at the bus station with two cups of tea going cold. Off the bus steps a woman with black hair, a red carnation behind her ear and a case holding her father’s white guitar. She laughs so loudly that the sheriff’s dog starts barking and doesn’t stop until she says something to it in Spanish.',
