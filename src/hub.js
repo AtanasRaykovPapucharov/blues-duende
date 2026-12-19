@@ -8,7 +8,7 @@
 import { watch } from 'vue'
 import { useGameStore } from './stores/game'
 import { NODES, CHAPTERS } from './content/structure'
-import { ALL_CONTENT } from './content'
+import { ALL_CONTENT, loadContent } from './content'
 
 // ---- общо за всички книги: безопасно извикване (книгата никога не спира заради хъба) ----
 export const safe = (fn) => {
@@ -54,8 +54,12 @@ export function connectHub ({ store, gbh }) {
       percent: n.ending ? 100 : Math.round(((n.ch - 1) / total) * 100)
     })
   }
-  sendStatus()
-  watch(() => game.s?.node, sendStatus)
+  // the hub's labels are in Bulgarian and English: their texts are fetched when the browser is idle, never before the book
+  const later = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 2500))
+  later(() => Promise.all([loadContent('bg'), loadContent('en')]).then(() => {
+    sendStatus()
+    watch(() => game.s?.node, sendStatus)
+  }).catch(() => {}))
 
   // финалите – и откритите преди връзката с хъба
   watch(

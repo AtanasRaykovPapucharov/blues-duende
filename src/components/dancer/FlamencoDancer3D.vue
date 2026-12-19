@@ -2,8 +2,9 @@
   <div ref="wrap" class="dancer3d" :class="{ off: failed, badge }" @pointermove="onMove" @pointerleave="px = 0">
     <div class="moon" aria-hidden="true" />
     <div v-if="badge" class="river" aria-hidden="true" />
-    <canvas v-show="!failed" ref="canvas" class="cv" :aria-label="label" role="img" />
-    <svg v-if="failed" class="fallback" viewBox="0 0 200 220" aria-hidden="true">
+    <canvas v-show="!failed" ref="canvas" class="cv" :class="{ shown: ready }" :aria-label="label" role="img" />
+    <!-- her ink silhouette: while the 3D dancer is still on her way (and for good, if WebGL fails) -->
+    <svg v-if="failed || !ready" class="fallback" :class="{ waiting: !failed }" viewBox="0 0 200 220" aria-hidden="true">
       <path d="M95,62 C99,57 107,57 112,61 C115,72 114,86 110,99 L106,112 L94,112 C91,96 88,72 95,62 Z M110,63 C116,55 121,46 123,36 C124,28 122,21 118,15 L114,9 C112,6 109,7 110,10 L113,16 C116,22 117,29 115,37 C113,46 108,54 102,61 Z M96,66 C86,71 76,79 70,89 C66,97 67,107 73,115 L79,120 C81,117 80,113 77,110 C73,103 75,95 82,88 C88,82 94,77 99,74 Z M97,106 C88,114 80,120 73,118 C66,130 58,146 52,160 C48,170 46,177 47,182 C66,184 86,182 104,186 C124,190 146,192 164,184 C172,180 178,173 183,164 C171,167 160,163 151,155 C139,141 124,126 112,110 Z" fill="currentColor" />
       <ellipse cx="102" cy="49" rx="9.5" ry="11.5" fill="currentColor" />
     </svg>
@@ -48,6 +49,7 @@ async function init () {
   try {
     THREE = await import('three')
     const { createDancer } = await import('./dancer3d')
+    if (cancelled || !canvas.value) return // the page was left while three.js was on its way
     renderer = new THREE.WebGLRenderer({ canvas: canvas.value, antialias: true, alpha: true, powerPreference: 'low-power' })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
     renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -72,6 +74,7 @@ async function init () {
     resize()
     last = performance.now()
     loop()
+    ready.value = true
   } catch (e) {
     console.warn('3D dancer unavailable:', e)
     failed.value = true
@@ -105,14 +108,24 @@ function loop () {
 watch(() => props.accent, () => { if (dancer) dancer.stamp(time) })
 watch(() => props.dark, (d) => { dancer?.setRim(d ? 0x9a7aa6 : 0xf08aa0) })
 
+// three.js is big (≈700 KB): it is fetched only once the page has loaded and the browser is idle,
+// so the first page never waits for the dancer
+const ready = ref(false)
+let idleId = 0, cancelled = false
+function whenIdle (fn) {
+  const go = () => { idleId = window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 600) }
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true })
+}
 onMounted(() => {
-  init()
+  whenIdle(() => { if (!cancelled) init() })
   ro = new ResizeObserver(resize)
   ro.observe(wrap.value)
   io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
   io.observe(wrap.value)
 })
 onBeforeUnmount(() => {
+  cancelled = true
+  if (idleId) (window.cancelIdleCallback || clearTimeout)(idleId)
   cancelAnimationFrame(raf)
   ro?.disconnect(); io?.disconnect()
   scene?.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.() })
@@ -128,6 +141,9 @@ onBeforeUnmount(() => {
   background: radial-gradient(circle, #fff6dc 0 58%, rgba(255, 240, 200, .55) 62%, transparent 72%); z-index: 0; }
 .cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 .fallback { position: absolute; inset: 8% 20%; color: #221c28; z-index: 1; }
+.fallback.waiting { opacity: .55; }
+.cv { opacity: 0; transition: opacity .5s ease; }
+.cv.shown { opacity: 1; }
 /* the logo version: a round badge, rose sky, a river below, a pale sun, an ink ring */
 .dancer3d.badge { min-height: 0; border-radius: 50%; aspect-ratio: 1; background: #f4b3c2; box-shadow: 0 6px 18px -8px rgba(42, 34, 48, .55); cursor: pointer; }
 .body--dark .dancer3d.badge { background: #f4b3c2; }

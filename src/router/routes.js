@@ -1,9 +1,10 @@
+import MainLayout from 'layouts/MainLayout.vue'
 import { lessonById } from 'src/content/structure'
 
 const routes = [
   {
     path: '/',
-    component: () => import('layouts/MainLayout.vue'),
+    component: MainLayout, // on every page: no extra round trip before the first one
     children: [
       { path: '', name: 'home', component: () => import('pages/CoverPage.vue') },
       { path: 'story', name: 'story', component: () => import('pages/StoryPage.vue') },

@@ -4,7 +4,7 @@
 </template>
 
 <script setup>
-import { watch } from 'vue'
+import { watch, onMounted, nextTick } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -15,6 +15,20 @@ import GlossPopup from 'components/GlossPopup.vue'
 
 const $q = useQuasar()
 const router = useRouter()
+
+// the loader from index.html is lifted once the first page has really arrived (its route and its chunk)
+onMounted(() => {
+  // …and once the app's stylesheet is in (it loads without holding back the first paint)
+  const css = document.querySelector('link[data-app-css]')
+  const styled = !css || css.media === 'all' ? Promise.resolve() : new Promise((resolve) => { css.addEventListener('load', resolve, { once: true }); css.addEventListener('error', resolve, { once: true }); setTimeout(resolve, 8000) })
+  Promise.all([router.isReady().catch(() => {}), styled]).then(() => nextTick()).then(() => requestAnimationFrame(() => {
+    clearTimeout(window.__bootSlow)
+    const el = document.getElementById('boot-loader')
+    if (!el) return
+    el.classList.add('done')
+    setTimeout(() => el.remove(), 600)
+  }))
+})
 const { t } = useI18n()
 const game = useGameStore()
 const meta = useMetaStore()

@@ -1,18 +1,25 @@
 import { lookup } from './glossary.js'
-import { computed } from 'vue'
+import { computed, shallowReactive, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
-import bg from './bg'
-import en from './en'
-import es from './es'
 import notes from './notes'
 
-export const ALL_CONTENT = { bg, en, es }
+// The story in each language is its own chunk (the text of the book, its bridges, journals and lessons):
+// only the reader's language is loaded at the start, another one when the reader switches to it.
+const LOADERS = { bg: () => import('./bg'), en: () => import('./en'), es: () => import('./es') }
+export const ALL_CONTENT = shallowReactive({})
+const pending = {}
+export function loadContent (lang) {
+  if (!LOADERS[lang]) lang = 'bg'
+  if (ALL_CONTENT[lang]) return Promise.resolve(ALL_CONTENT[lang])
+  pending[lang] ??= LOADERS[lang]().then(m => (ALL_CONTENT[lang] = markRaw(m.default))).catch((e) => { delete pending[lang]; throw e })
+  return pending[lang]
+}
 export const ALL_NOTES = notes
 
-/** Reactive story content for the current UI language */
+/** Reactive story content for the current UI language (the boot loads it before the app starts) */
 export function useContent () {
   const { locale } = useI18n()
-  return computed(() => ALL_CONTENT[locale.value] || bg)
+  return computed(() => ALL_CONTENT[locale.value] || ALL_CONTENT.bg || Object.values(ALL_CONTENT)[0] || {})
 }
 export function useNotes () {
   const { locale } = useI18n()
